@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "hck-algo-patrol",
+  "version": "0.1.0",
+  "description": "solved.ac 핸들의 일별 풀이 수를 확인합니다.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://solved.ac/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "인피케이 알고단속기"
+  },
+  "options_page": "options.html"
+}

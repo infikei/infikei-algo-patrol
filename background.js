@@ -1,0 +1,201 @@
+import { STORAGE_KEYS } from "./shared.js";
+
+const API_BASE = "https://solved.ac/api/v4";
+
+class ApiError extends Error {
+  constructor(message, status, retryAfter = null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+function apiHeaders(credentials) {
+  return {
+    Accept: "application/json",
+    "x-client-id": credentials.clientId,
+    "x-client-secret": credentials.clientSecret
+  };
+}
+
+function getRetryTimestamp(retryAfter) {
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) return Date.now() + seconds * 1000;
+
+    const retryDate = Date.parse(retryAfter);
+    if (Number.isFinite(retryDate)) return Math.max(Date.now(), retryDate);
+  }
+
+  // 서버가 Retry-After를 보내지 않는 예외 상황에는 짧은 대기 시간을 둔다.
+  return Date.now() + 60_000;
+}
+
+function formatWait(timestamp) {
+  const seconds = Math.max(1, Math.ceil((timestamp - Date.now()) / 1000));
+  return `${seconds}초 후`;
+}
+
+async function assertRateLimitElapsed(credentials) {
+  const stored = await chrome.storage.local.get(STORAGE_KEYS.rateLimitState);
+  const state = stored[STORAGE_KEYS.rateLimitState];
+  const retryAt = state?.clientId === credentials.clientId ? state.until : null;
+  if (retryAt && retryAt > Date.now()) {
+    throw new ApiError(`API 요청 한도에 도달했습니다. ${formatWait(retryAt)} 다시 시도해 주세요.`, 429, retryAt);
+  }
+}
+
+async function requestJson(url, credentials) {
+  let response;
+
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers: apiHeaders(credentials)
+    });
+  } catch {
+    throw new ApiError("solved.ac에 연결할 수 없습니다.", 0);
+  }
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const apiCode = payload?.code;
+    const retryAfter = response.headers.get("Retry-After");
+    const retryAt = response.status === 429 ? getRetryTimestamp(retryAfter) : null;
+    const message = response.status === 429
+      ? `API 요청 한도에 도달했습니다. ${formatWait(retryAt)} 다시 시도해 주세요.`
+      : apiErrorMessage(response.status, apiCode);
+
+    if (response.status === 429) {
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.rateLimitState]: { clientId: credentials.clientId, until: retryAt }
+      });
+    }
+
+    throw new ApiError(message, response.status, retryAfter);
+  }
+
+  return response.json();
+}
+
+function apiErrorMessage(status, apiCode) {
+  if (status === 401) return "인증 정보가 올바르지 않습니다. Client ID와 Secret을 확인해 주세요.";
+  if (status === 403) return "앱에 이 API를 사용할 권한이 없습니다.";
+  if (status === 404) return "solved.ac 사용자를 찾을 수 없습니다.";
+  if (status === 429) return "API 요청 한도에 도달했습니다.";
+  if (status === 0) return "solved.ac에 연결할 수 없습니다.";
+  return apiCode ? `solved.ac API 오류 (${apiCode})` : `solved.ac API 오류 (${status})`;
+}
+
+async function validateCredentials(credentials) {
+  const clientId = credentials?.clientId?.trim();
+  const clientSecret = credentials?.clientSecret?.trim();
+
+  if (!clientId || !clientSecret) {
+    throw new ApiError("Client ID와 Client Secret을 모두 입력해 주세요.", 0);
+  }
+
+  await assertRateLimitElapsed({ clientId, clientSecret });
+  // 문제 목록 조회는 공개 읽기 API라 사용자 핸들 없이 앱 인증을 확인할 수 있다.
+  await requestJson(`${API_BASE}/problems?page=1`, { clientId, clientSecret });
+  return { clientId, clientSecret };
+}
+
+async function getStoredCredentials() {
+  const stored = await chrome.storage.local.get([
+    STORAGE_KEYS.credentials,
+    STORAGE_KEYS.credentialsValidated
+  ]);
+  const credentials = stored[STORAGE_KEYS.credentials];
+
+  if (!stored[STORAGE_KEYS.credentialsValidated] || !credentials?.clientId || !credentials?.clientSecret) {
+    throw new ApiError("먼저 인증 정보를 등록하고 검증해 주세요.", 401);
+  }
+
+  return credentials;
+}
+
+function encodeHandle(handle) {
+  return encodeURIComponent(handle);
+}
+
+async function fetchDailyActivity(handle, date, credentials) {
+  const query = new URLSearchParams({ from: date, to: date });
+  const url = `${API_BASE}/users/${encodeHandle(handle)}/activity/days?${query}`;
+  const payload = await requestJson(url, credentials);
+  const resultDate = payload.to || date;
+  const day = payload.days?.find((activity) => activity.day === resultDate);
+
+  return {
+    handle,
+    date: resultDate,
+    solvedCount: day?.solvedCount ?? 0,
+    error: null
+  };
+}
+
+function notifyProgress(completed, total, handle) {
+  // 팝업이 닫힌 경우 수집 자체는 계속 진행하고 알림 실패만 무시한다.
+  chrome.runtime.sendMessage({
+    type: "COLLECTION_PROGRESS",
+    completed,
+    total,
+    handle
+  }).catch(() => {});
+}
+
+async function collectAll(handles, date) {
+  const credentials = await getStoredCredentials();
+  await assertRateLimitElapsed(credentials);
+  const results = [];
+
+  for (const [index, handle] of handles.entries()) {
+    notifyProgress(index, handles.length, handle);
+
+    try {
+      results.push(await fetchDailyActivity(handle, date, credentials));
+    } catch (error) {
+      results.push({
+        handle,
+        date,
+        solvedCount: null,
+        error: error.message || "조회 중 오류가 발생했습니다."
+      });
+
+      // 429는 앱 전체 한도에 영향을 주므로 같은 배치의 다음 요청도 잠시 멈춘다.
+      if (error.status === 429) {
+        for (const pendingHandle of handles.slice(index + 1)) {
+          results.push({
+            handle: pendingHandle,
+            date,
+            solvedCount: null,
+            error: "요청 한도 대기 중이라 이번 수집에서 건너뛰었습니다."
+          });
+        }
+        break;
+      }
+    }
+  }
+
+  notifyProgress(handles.length, handles.length, null);
+  return results;
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "VALIDATE_CREDENTIALS") {
+    validateCredentials(message.credentials)
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  if (message?.type === "COLLECT_ALL") {
+    collectAll(message.handles || [], message.date)
+      .then((results) => sendResponse({ ok: true, results }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  return false;
+});
