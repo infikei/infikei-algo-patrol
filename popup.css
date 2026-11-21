@@ -28,7 +28,7 @@ button:disabled { cursor: not-allowed; }
 .app-shell { padding: 22px 20px 15px; }
 .topbar, .section-heading, .collector-footer, .app-footer { display: flex; align-items: center; justify-content: space-between; }
 .topbar { margin-bottom: 20px; }
-.eyebrow { margin: 0 0 6px; color: #85918b; font-size: 10px; font-weight: 750; letter-spacing: .13em; }
+.eyebrow { margin: 0 0 6px; color: #85918b; font-size: 11px; font-weight: 750; letter-spacing: .02em; }
 h1, h2, p { margin-top: 0; }
 h1 { margin-bottom: 0; font-size: 21px; line-height: 1.2; letter-spacing: -.04em; }
 h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
@@ -42,7 +42,10 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 
 .collector-card { padding: 18px; border: 1px solid #e8ede9; border-radius: 19px; background: #fff; box-shadow: 0 8px 24px rgb(27 48 39 / 4%); }
 .section-heading { margin-bottom: 15px; }
-.count-pill { padding: 6px 9px; border-radius: 20px; background: #f0f5f2; color: #65736c; font-size: 10px; font-weight: 700; }
+.list-actions { display: flex; align-items: center; gap: 8px; }
+.text-button { padding: 7px 0 7px 8px; border: 0; background: transparent; color: var(--green-dark); font-size: 11px; font-weight: 750; }
+.text-button:disabled { color: #a8b2ac; cursor: not-allowed; }
+.cancel-edit-button { color: #748079; }
 .add-form { display: flex; gap: 8px; margin-bottom: 14px; }
 .add-form input { width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #dfe6e1; border-radius: 11px; outline: none; background: #fbfcfb; color: var(--ink); font-size: 12px; }
 .add-form input:focus { border-color: #70b69f; box-shadow: 0 0 0 3px rgb(8 126 104 / 10%); }
@@ -51,13 +54,19 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .add-button:hover { background: #d9eee4; }
 
 .handle-list { display: grid; gap: 8px; }
-.handle-row { display: flex; align-items: center; gap: 10px; min-height: 61px; padding: 10px 10px 10px 12px; border: 1px solid #edf0ed; border-radius: 13px; background: #fff; }
+.handle-row { display: flex; align-items: center; gap: 9px; min-height: 61px; padding: 10px 10px 10px 12px; border: 1px solid #edf0ed; border-radius: 13px; background: #fff; }
+.handle-row.has-error { border-color: #f0d8d4; }
 .avatar { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #eaf5ef; color: #2f806d; font-size: 13px; font-weight: 800; text-transform: uppercase; }
 .handle-info { min-width: 0; flex: 1; }
 .handle-name { overflow: hidden; margin: 0 0 4px; color: #27332d; font-size: 12px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
 .handle-result { margin: 0; color: #8b9690; font-size: 10px; }
-.solved-count { flex: 0 0 auto; min-width: 39px; text-align: right; color: #253b32; font-size: 18px; font-weight: 760; letter-spacing: -.06em; }
+.solved-count { display: grid; flex: 0 0 auto; justify-items: end; min-width: 48px; color: #253b32; font-size: 18px; font-weight: 760; letter-spacing: -.06em; }
 .solved-count small { display: block; margin-top: 1px; color: #909a94; font-size: 9px; font-weight: 600; letter-spacing: 0; }
+.solved-count .not-collected { color: #89958e; font-size: 10px; font-weight: 600; letter-spacing: 0; }
+.solved-count .error-count { color: #b44c40; font-size: 12px; letter-spacing: 0; }
+.row-collect-button { flex: 0 0 auto; min-width: 42px; height: 30px; padding: 0 8px; border: 1px solid #d9ebe2; border-radius: 9px; background: #f2f8f4; color: var(--green-dark); font-size: 10px; font-weight: 750; }
+.row-collect-button:hover:not(:disabled) { background: #e4f2ea; }
+.row-collect-button:disabled { color: #96a39b; cursor: not-allowed; }
 .remove-button { display: grid; flex: 0 0 27px; width: 27px; height: 27px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #a0aaa4; font-size: 16px; }
 .remove-button:hover { background: #fff1ef; color: #bf5548; }
 
@@ -74,7 +83,7 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .primary-button:hover:not(:disabled) { background: var(--green-dark); }
 .primary-button:disabled { background: #cbd8d1; color: #f7faf8; }
 .primary-button.busy { min-width: 119px; justify-content: center; }
-.app-footer { padding: 14px 2px 0; color: #9aa49e; font-size: 9px; }
+.app-footer { padding: 14px 2px 0; color: #78857d; font-size: 10px; }
 .app-footer a { color: #6d8277; text-decoration: none; font-weight: 650; }
 .app-footer a:hover { color: var(--green); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }

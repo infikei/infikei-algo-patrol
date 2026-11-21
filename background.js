@@ -145,41 +145,76 @@ function notifyProgress(completed, total, handle) {
   }).catch(() => {});
 }
 
+async function fetchOne(handle, date, credentials) {
+  try {
+    return {
+      ...(await fetchDailyActivity(handle, date, credentials)),
+      collectedAt: new Date().toISOString()
+    };
+  } catch (error) {
+    return {
+      handle,
+      date,
+      solvedCount: null,
+      error: error.message || "조회 중 오류가 발생했습니다.",
+      httpStatus: error.status ?? 0
+    };
+  }
+}
+
+async function collectOne(handle, date) {
+  const credentials = await getStoredCredentials();
+  await assertRateLimitElapsed(credentials);
+  return fetchOne(handle, date, credentials);
+}
+
 async function collectAll(handles, date) {
   const credentials = await getStoredCredentials();
   await assertRateLimitElapsed(credentials);
   const results = [];
 
   for (const [index, handle] of handles.entries()) {
-    notifyProgress(index, handles.length, handle);
+    const result = await fetchOne(handle, date, credentials);
+    results.push(result);
+    notifyProgress(index + 1, handles.length, handle);
 
-    try {
-      results.push(await fetchDailyActivity(handle, date, credentials));
-    } catch (error) {
-      results.push({
-        handle,
-        date,
-        solvedCount: null,
-        error: error.message || "조회 중 오류가 발생했습니다."
-      });
-
-      // 429는 앱 전체 한도에 영향을 주므로 같은 배치의 다음 요청도 잠시 멈춘다.
-      if (error.status === 429) {
-        for (const pendingHandle of handles.slice(index + 1)) {
-          results.push({
-            handle: pendingHandle,
-            date,
-            solvedCount: null,
-            error: "요청 한도 대기 중이라 이번 수집에서 건너뛰었습니다."
-          });
-        }
-        break;
+    // 429는 앱 전체 한도에 영향을 주므로 같은 배치의 다음 요청도 잠시 멈춘다.
+    if (result.httpStatus === 429) {
+      for (const pendingHandle of handles.slice(index + 1)) {
+        results.push({
+          handle: pendingHandle,
+          date,
+          solvedCount: null,
+          error: "요청 한도 대기 중이라 이번 수집에서 건너뛰었습니다."
+        });
       }
+      break;
     }
   }
 
-  notifyProgress(handles.length, handles.length, null);
   return results;
+}
+
+let collectionInProgress = false;
+
+function respondWithCollection(sendResponse, operation) {
+  if (collectionInProgress) {
+    sendResponse({ ok: false, error: "다른 수집 작업이 진행 중입니다." });
+    return;
+  }
+
+  collectionInProgress = true;
+  operation()
+    .then(
+      (result) => {
+        collectionInProgress = false;
+        sendResponse({ ok: true, ...result });
+      },
+      (error) => {
+        collectionInProgress = false;
+        sendResponse({ ok: false, error: error.message });
+      }
+    );
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -191,9 +226,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message?.type === "COLLECT_ALL") {
-    collectAll(message.handles || [], message.date)
-      .then((results) => sendResponse({ ok: true, results }))
-      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    respondWithCollection(sendResponse, async () => ({
+      results: await collectAll(message.handles || [], message.date)
+    }));
+    return true;
+  }
+
+  if (message?.type === "COLLECT_ONE") {
+    respondWithCollection(sendResponse, async () => ({
+      result: await collectOne(message.handle, message.date)
+    }));
     return true;
   }
 

@@ -10,8 +10,8 @@
     <main class="app-shell">
       <header class="topbar">
         <div>
-          <p class="eyebrow">HCK · ALGO PATROL</p>
-          <h1>오늘의 풀이 현황</h1>
+          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.2.0</p>
+          <h1>오늘의 알고리즘 풀이 현황</h1>
         </div>
         <button id="settingsButton" class="icon-button" type="button" aria-label="인증 정보 관리">⚙</button>
       </header>
@@ -26,17 +26,17 @@
 
       <section class="collector-card" aria-labelledby="collectorTitle">
         <div class="section-heading">
-          <div>
-            <p class="eyebrow">MONITOR LIST</p>
-            <h2 id="collectorTitle">사용자 목록</h2>
+          <h2 id="collectorTitle">사용자 목록 (0명)</h2>
+          <div class="list-actions">
+            <button id="cancelEditButton" class="text-button cancel-edit-button" type="button" hidden>취소</button>
+            <button id="editButton" class="text-button" type="button" hidden>편집</button>
           </div>
-          <span id="userCount" class="count-pill">0명</span>
         </div>
 
         <form id="addHandleForm" class="add-form">
           <label class="visually-hidden" for="handleInput">solved.ac 핸들</label>
           <input id="handleInput" name="handle" type="text" maxlength="64" placeholder="solved.ac 핸들 입력" autocomplete="off" required>
-          <button class="add-button" type="submit">추가</button>
+          <button id="addButton" class="add-button" type="submit">추가</button>
         </form>
 
         <div id="handleList" class="handle-list" aria-live="polite"></div>
@@ -51,14 +51,14 @@
           <p id="statusMessage" class="status-message" role="status">사용자 핸들을 추가해 주세요.</p>
           <button id="collectButton" class="primary-button" type="button" disabled>
             <span id="collectLabel">전체 수집</span>
-            <span aria-hidden="true">↗</span>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       </section>
 
       <footer class="app-footer">
-        <span>날짜와 풀이 수는 solved.ac API 기준</span>
-        <a href="https://solved.ac" target="_blank" rel="noreferrer">solved.ac <span aria-hidden="true">↗</span></a>
+        <span>solved.ac API 통해 정보 가져옴</span>
+        <a href="https://solved.ac" target="_blank" rel="noreferrer">solved.ac <span aria-hidden="true">→</span></a>
       </footer>
     </main>
     <script type="module" src="popup.js"></script>

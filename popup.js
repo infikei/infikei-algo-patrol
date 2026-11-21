@@ -3,29 +3,54 @@ import { STORAGE_KEYS, getLocalDateString, handleKey, normalizeHandle } from "./
 const elements = {
   addForm: document.querySelector("#addHandleForm"),
   handleInput: document.querySelector("#handleInput"),
+  addButton: document.querySelector("#addButton"),
   handleList: document.querySelector("#handleList"),
   emptyState: document.querySelector("#emptyState"),
-  userCount: document.querySelector("#userCount"),
+  collectorTitle: document.querySelector("#collectorTitle"),
+  editButton: document.querySelector("#editButton"),
+  cancelEditButton: document.querySelector("#cancelEditButton"),
   collectButton: document.querySelector("#collectButton"),
   collectLabel: document.querySelector("#collectLabel"),
   status: document.querySelector("#statusMessage"),
   credentialNotice: document.querySelector("#credentialNotice"),
   settingsButton: document.querySelector("#settingsButton"),
-  openSettingsButton: document.querySelector("#openSettingsButton")
+  openSettingsButton: document.querySelector("#openSettingsButton"),
+  versionLabel: document.querySelector("#versionLabel")
 };
 
 let handles = [];
+let draftHandles = null;
 let results = {};
 let hasCredentials = false;
-let collecting = false;
+let activeCollection = null;
+let collectionProgress = null;
+let statusMessage = "";
+let statusKind = "";
+
+function visibleHandles() {
+  return draftHandles ?? handles;
+}
 
 function setStatus(message, kind = "") {
+  statusMessage = message;
+  statusKind = kind;
   elements.status.textContent = message;
   elements.status.className = `status-message ${kind}`.trim();
 }
 
 function openSettings() {
   chrome.runtime.openOptionsPage();
+}
+
+function formatCollectionTime(timestamp) {
+  if (!timestamp) return "없음";
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "없음";
+
+  const period = date.getHours() < 12 ? "오전" : "오후";
+  const hour = date.getHours() % 12 || 12;
+  const minute = String(date.getMinutes()).padStart(2, "0");
+  return `${period} ${String(hour).padStart(2, "0")}:${minute}`;
 }
 
 function makeRow(handle) {
@@ -45,46 +70,85 @@ function makeRow(handle) {
   name.textContent = handle;
 
   const result = results[handleKey(handle)];
+  const todayResult = result?.date === getLocalDateString() ? result : null;
   const detail = document.createElement("p");
   detail.className = "handle-result";
-  detail.textContent = result
-    ? result.error || `${result.date} · solved.ac 기준`
-    : "수집 전";
-
+  detail.textContent = `마지막 수집: ${formatCollectionTime(result?.lastCollectedAt)}`;
   info.append(name, detail);
 
   const count = document.createElement("span");
   count.className = "solved-count";
-  count.textContent = result?.solvedCount == null ? "—" : String(result.solvedCount);
-  const unit = document.createElement("small");
-  unit.textContent = result?.solvedCount == null ? "문제" : "문제";
-  count.append(unit);
+  const countValue = document.createElement("span");
+  const countLabel = document.createElement("small");
+  if (!todayResult) {
+    countValue.className = "not-collected";
+    countValue.textContent = "수집 전";
+    countLabel.textContent = "";
+  } else if (todayResult.error) {
+    countValue.className = "error-count";
+    countValue.textContent = "오류";
+    countLabel.textContent = "재시도";
+    row.classList.add("has-error");
+    row.title = todayResult.error;
+  } else {
+    countValue.textContent = String(todayResult.solvedCount);
+    countLabel.textContent = "문제";
+  }
+  count.append(countValue, countLabel);
 
-  const remove = document.createElement("button");
-  remove.className = "remove-button";
-  remove.type = "button";
-  remove.textContent = "×";
-  remove.setAttribute("aria-label", `${handle} 삭제`);
-  remove.addEventListener("click", () => removeHandle(handle));
+  if (draftHandles) {
+    const remove = document.createElement("button");
+    remove.className = "remove-button";
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `${handle} 삭제`);
+    remove.addEventListener("click", () => {
+      draftHandles = draftHandles.filter((savedHandle) => savedHandle !== handle);
+      render();
+    });
+    row.append(avatar, info, count, remove);
+  } else {
+    const collectButton = document.createElement("button");
+    collectButton.className = "row-collect-button";
+    collectButton.type = "button";
+    const isCollecting = activeCollection?.type === "one" && handleKey(activeCollection.handle) === handleKey(handle);
+    collectButton.textContent = isCollecting ? "수집 중..." : "수집";
+    collectButton.disabled = !hasCredentials || activeCollection !== null;
+    collectButton.setAttribute("aria-label", `${handle} ${collectButton.textContent}`);
+    collectButton.addEventListener("click", () => collectOne(handle));
+    row.append(avatar, info, count, collectButton);
+  }
 
-  row.append(avatar, info, count, remove);
   return row;
 }
 
 function render() {
-  elements.userCount.textContent = `${handles.length}명`;
-  elements.handleList.replaceChildren(...handles.map(makeRow));
-  elements.emptyState.hidden = handles.length > 0;
+  const shownHandles = visibleHandles();
+  elements.collectorTitle.textContent = `사용자 목록 (${shownHandles.length}명)`;
+  elements.handleList.replaceChildren(...shownHandles.map(makeRow));
+  elements.emptyState.hidden = shownHandles.length > 0;
   elements.credentialNotice.hidden = hasCredentials;
-  elements.collectButton.disabled = !hasCredentials || handles.length === 0 || collecting;
+  elements.editButton.hidden = handles.length === 0 && !draftHandles;
+  elements.cancelEditButton.hidden = !draftHandles;
+  elements.editButton.textContent = draftHandles ? "저장" : "편집";
+  elements.editButton.disabled = activeCollection !== null;
+
   elements.addForm.querySelectorAll("input, button").forEach((control) => {
-    control.disabled = collecting;
+    control.disabled = draftHandles !== null || activeCollection !== null;
   });
-  elements.handleList.querySelectorAll("button").forEach((control) => {
-    control.disabled = collecting;
-  });
-  elements.collectButton.classList.toggle("busy", collecting);
-  elements.collectLabel.textContent = collecting ? "수집 중" : "전체 수집";
+
+  elements.collectButton.disabled = !hasCredentials || handles.length === 0 || activeCollection !== null || draftHandles !== null;
+  elements.collectButton.classList.toggle("busy", activeCollection?.type === "all");
+  elements.collectLabel.textContent = "전체 수집";
+  elements.status.textContent = statusMessage;
+  elements.status.className = `status-message ${statusKind}`.trim();
+  if (activeCollection?.type === "one") {
+    elements.status.textContent = `${activeCollection.handle} 수집 중...`;
+    elements.status.className = "status-message";
+  } else if (activeCollection?.type === "all" && collectionProgress) {
+    elements.status.textContent = `전체 수집 중... (${collectionProgress.completed}/${collectionProgress.total})`;
+    elements.status.className = "status-message";
+  }
 }
 
 async function loadState() {
@@ -101,15 +165,13 @@ async function loadState() {
   );
   handles = stored[STORAGE_KEYS.handles] || [];
   results = stored[STORAGE_KEYS.results] || {};
+  elements.versionLabel.textContent = `인피케이 알고단속기 v${chrome.runtime.getManifest().version}`;
   render();
-
-  if (!handles.length) setStatus("사용자 핸들을 추가해 주세요.");
-  else if (!hasCredentials) setStatus("인증 정보를 등록하면 전체 수집을 할 수 있어요.");
-  else setStatus("수집할 사용자를 준비했어요.");
 }
 
 async function addHandle(event) {
   event.preventDefault();
+  if (draftHandles || activeCollection) return;
   const handle = normalizeHandle(elements.handleInput.value);
   if (!handle) return;
 
@@ -122,36 +184,89 @@ async function addHandle(event) {
   await chrome.storage.local.set({ [STORAGE_KEYS.handles]: handles });
   elements.handleInput.value = "";
   render();
-  setStatus(`${handle} 핸들을 추가했어요.`, "success");
 }
 
-async function removeHandle(handle) {
-  handles = handles.filter((savedHandle) => savedHandle !== handle);
-  delete results[handleKey(handle)];
-  await chrome.storage.local.set({
-    [STORAGE_KEYS.handles]: handles,
-    [STORAGE_KEYS.results]: results
-  });
+async function toggleEdit() {
+  if (activeCollection) return;
+
+  if (draftHandles) {
+    // 편집 중 목록은 임시 상태이므로 저장을 눌렀을 때만 저장소와 결과를 갱신한다.
+    const removedKeys = new Set(draftHandles.map(handleKey));
+    for (const handle of handles) {
+      if (!removedKeys.has(handleKey(handle))) delete results[handleKey(handle)];
+    }
+    handles = [...draftHandles];
+    draftHandles = null;
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.handles]: handles,
+      [STORAGE_KEYS.results]: results
+    });
+  } else {
+    draftHandles = [...handles];
+  }
   render();
-  setStatus(`${handle} 핸들을 삭제했어요.`);
+}
+
+function cancelEdit() {
+  draftHandles = null;
+  render();
 }
 
 function listenForProgress() {
   chrome.runtime.onMessage.addListener((message) => {
-    if (message?.type !== "COLLECTION_PROGRESS" || !collecting) return;
-    if (message.completed >= message.total) {
-      setStatus("수집 결과를 정리하고 있어요.");
-    } else {
-      setStatus(`${message.completed + 1}/${message.total}명 확인 중 · ${message.handle}`);
-    }
+    if (message?.type !== "COLLECTION_PROGRESS" || activeCollection?.type !== "all") return;
+    collectionProgress = { completed: message.completed, total: message.total };
+    render();
   });
 }
 
-async function collectAll() {
-  if (!hasCredentials || !handles.length || collecting) return;
-  collecting = true;
+async function saveResults(newResults) {
+  for (const result of newResults) {
+    const key = handleKey(result.handle);
+    const previous = results[key];
+    // 실패한 조회는 기존 성공 시각을 보존해 마지막 정상 수집 시각으로 보여준다.
+    results[key] = {
+      ...result,
+      lastCollectedAt: result.error ? previous?.lastCollectedAt ?? null : result.collectedAt
+    };
+    delete results[key].collectedAt;
+  }
+  await chrome.storage.local.set({ [STORAGE_KEYS.results]: results });
+}
+
+async function collectOne(handle) {
+  if (!hasCredentials || activeCollection || draftHandles) return;
+  setStatus("");
+  activeCollection = { type: "one", handle };
+  collectionProgress = null;
   render();
-  setStatus("solved.ac에서 활동 정보를 가져오고 있어요.");
+
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: "COLLECT_ONE",
+      handle,
+      date: getLocalDateString()
+    });
+    if (!response?.ok) {
+      setStatus(response?.error || "수집을 시작하지 못했습니다.", "error");
+      return;
+    }
+    await saveResults([response.result]);
+    if (response.result.error) setStatus(response.result.error, "error");
+  } catch {
+    setStatus("수집 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.", "error");
+  } finally {
+    activeCollection = null;
+    render();
+  }
+}
+
+async function collectAll() {
+  if (!hasCredentials || !handles.length || activeCollection || draftHandles) return;
+  setStatus("");
+  activeCollection = { type: "all" };
+  collectionProgress = { completed: 0, total: handles.length };
+  render();
 
   try {
     const response = await chrome.runtime.sendMessage({
@@ -165,21 +280,21 @@ async function collectAll() {
       return;
     }
 
-    for (const result of response.results) {
-      results[handleKey(result.handle)] = result;
-    }
-    await chrome.storage.local.set({ [STORAGE_KEYS.results]: results });
+    await saveResults(response.results);
     const errors = response.results.filter((result) => result.error).length;
-    setStatus(errors ? `수집 완료 · ${errors}명은 확인이 필요해요.` : "전체 수집을 완료했어요.", errors ? "error" : "success");
+    if (errors) setStatus(`${errors}명의 수집에 실패했어요.`, "error");
   } catch {
     setStatus("수집 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.", "error");
   } finally {
-    collecting = false;
+    activeCollection = null;
+    collectionProgress = null;
     render();
   }
 }
 
 elements.addForm.addEventListener("submit", addHandle);
+elements.editButton.addEventListener("click", toggleEdit);
+elements.cancelEditButton.addEventListener("click", cancelEdit);
 elements.collectButton.addEventListener("click", collectAll);
 elements.settingsButton.addEventListener("click", openSettings);
 elements.openSettingsButton.addEventListener("click", openSettings);
