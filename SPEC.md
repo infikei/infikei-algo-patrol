@@ -1,4 +1,4 @@
-# hck-algo-patrol 명세서
+# 인피케이 알고단속기(hck-algo-patrol) 명세서
 
 ## 1. 프로젝트 개요
 
