@@ -2,7 +2,9 @@ export const STORAGE_KEYS = {
   credentials: "apiCredentials",
   credentialsValidated: "credentialsValidated",
   handles: "watchedHandles",
+  handleMemos: "handleMemos",
   results: "activityResults",
+  profileCache: "profileCache",
   rateLimitState: "apiRateLimitState"
 };
 

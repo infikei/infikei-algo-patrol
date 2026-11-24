@@ -10,7 +10,7 @@
     <main class="app-shell">
       <header class="topbar">
         <div>
-          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.2.1</p>
+          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.3.0</p>
           <h1>오늘의 알고리즘 풀이 현황</h1>
         </div>
         <button id="settingsButton" class="icon-button" type="button" aria-label="수집용 인증 키 관리">⚙</button>
@@ -36,6 +36,8 @@
         <form id="addHandleForm" class="add-form">
           <label class="visually-hidden" for="handleInput">solved.ac 핸들</label>
           <input id="handleInput" name="handle" type="text" maxlength="64" placeholder="solved.ac 핸들 입력" autocomplete="off" required>
+          <label class="visually-hidden" for="memoInput">별명/메모</label>
+          <input id="memoInput" name="memo" type="text" maxlength="40" placeholder="별명/메모" autocomplete="off" aria-label="별명/메모">
           <button id="addButton" class="add-button" type="submit">추가</button>
         </form>
 
