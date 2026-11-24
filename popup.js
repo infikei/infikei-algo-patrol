@@ -1,4 +1,4 @@
-import { STORAGE_KEYS, getLocalDateString, handleKey, normalizeHandle } from "./shared.js";
+import { STORAGE_KEYS, getSolvedAcDate, handleKey, normalizeHandle } from "./shared.js";
 
 const elements = {
   addForm: document.querySelector("#addHandleForm"),
@@ -70,7 +70,7 @@ function makeRow(handle) {
   name.textContent = handle;
 
   const result = results[handleKey(handle)];
-  const todayResult = result?.date === getLocalDateString() ? result : null;
+  const todayResult = result?.date === getSolvedAcDate() ? result : null;
   const detail = document.createElement("p");
   detail.className = "handle-result";
   detail.textContent = `마지막 수집: ${formatCollectionTime(result?.lastCollectedAt)}`;
@@ -245,7 +245,7 @@ async function collectOne(handle) {
     const response = await chrome.runtime.sendMessage({
       type: "COLLECT_ONE",
       handle,
-      date: getLocalDateString()
+      date: getSolvedAcDate()
     });
     if (!response?.ok) {
       setStatus(response?.error || "수집을 시작하지 못했습니다.", "error");
@@ -272,7 +272,7 @@ async function collectAll() {
     const response = await chrome.runtime.sendMessage({
       type: "COLLECT_ALL",
       handles,
-      date: getLocalDateString()
+      date: getSolvedAcDate()
     });
 
     if (!response?.ok) {
@@ -282,7 +282,13 @@ async function collectAll() {
 
     await saveResults(response.results);
     const errors = response.results.filter((result) => result.error).length;
-    if (errors) setStatus(`${errors}명의 수집에 실패했어요.`, "error");
+    if (errors) {
+      const credentialError = response.results.find((result) =>
+        result.error === "수집용 인증 키 등록이 필요해요."
+        || result.error === "수집용 인증 키가 유효하지 않아요. 재등록이 필요해요."
+      );
+      setStatus(credentialError?.error || `${errors}명의 수집에 실패했어요.`, "error");
+    }
   } catch {
     setStatus("수집 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.", "error");
   } finally {

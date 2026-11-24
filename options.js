@@ -55,7 +55,7 @@ function showFormView() {
   elements.form.reset();
   elements.formView.hidden = false;
   elements.savedView.hidden = true;
-  elements.formTitle.textContent = hasSavedCredentials ? "인증 정보 변경" : "인증 정보 등록";
+  elements.formTitle.textContent = hasSavedCredentials ? "수집용 인증 키 변경" : "수집용 인증 키 등록";
   elements.cancelButton.hidden = !hasSavedCredentials;
   setMessage("");
   updateButtons();
@@ -82,7 +82,7 @@ async function verifyCredentials() {
   const values = currentValues();
   elements.verifyButton.disabled = true;
   elements.saveButton.disabled = true;
-  setMessage("solved.ac API에 인증 정보를 확인하고 있어요.");
+  setMessage("solved.ac API에 수집용 인증 키를 확인하고 있어요.");
 
   try {
     const response = await chrome.runtime.sendMessage({
@@ -92,12 +92,12 @@ async function verifyCredentials() {
 
     if (!response?.ok) {
       verifiedValues = null;
-      setMessage(response?.error || "인증 정보를 확인하지 못했습니다.", "error");
+      setMessage(response?.error || "수집용 인증 키를 확인하지 못했습니다.", "error");
       return;
     }
 
     verifiedValues = values;
-    setMessage("인증 정보가 확인됐어요. 저장 버튼을 눌러 적용해 주세요.", "success");
+    setMessage("수집용 인증 키가 확인됐어요. 저장 버튼을 눌러 적용해 주세요.", "success");
   } catch {
     verifiedValues = null;
     setMessage("확장 프로그램과 통신할 수 없습니다. 다시 시도해 주세요.", "error");
@@ -112,7 +112,7 @@ async function saveCredentials(event) {
   if (!valuesMatch(verifiedValues, values)) return;
 
   elements.saveButton.disabled = true;
-  setMessage("인증 정보를 저장하고 있어요.");
+  setMessage("수집용 인증 키를 저장하고 있어요.");
 
   try {
     // 새 자격 증명을 한 저장 작업으로 덮어써 검증 전 기존 값을 잃지 않도록 한다.
@@ -124,7 +124,7 @@ async function saveCredentials(event) {
     verifiedValues = null;
     showSavedView();
   } catch {
-    setMessage("저장에 실패했습니다. 기존 인증 정보는 유지됩니다.", "error");
+    setMessage("저장에 실패했습니다. 기존 수집용 인증 키는 유지됩니다.", "error");
     updateButtons();
   }
 }
@@ -135,7 +135,7 @@ function cancelChanges() {
 }
 
 async function resetCredentials() {
-  const confirmed = window.confirm("저장된 Client ID와 Client Secret을 삭제할까요? 사용자 목록과 수집 결과는 유지됩니다.");
+  const confirmed = window.confirm("저장된 수집용 인증 키(Client ID와 Client Secret)를 삭제할까요? 사용자 목록과 수집 결과는 유지됩니다.");
   if (!confirmed) return;
 
   try {
@@ -146,9 +146,9 @@ async function resetCredentials() {
     hasSavedCredentials = false;
     verifiedValues = null;
     showFormView();
-    setMessage("인증 정보를 초기화했습니다.", "success");
+    setMessage("수집용 인증 키를 초기화했습니다.", "success");
   } catch {
-    window.alert("인증 정보를 초기화하지 못했습니다. 다시 시도해 주세요.");
+    window.alert("수집용 인증 키를 초기화하지 못했습니다. 다시 시도해 주세요.");
   }
 }
 

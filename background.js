@@ -80,7 +80,11 @@ async function requestJson(url, credentials) {
 }
 
 function apiErrorMessage(status, apiCode) {
-  if (status === 401) return "인증 정보가 올바르지 않습니다. Client ID와 Secret을 확인해 주세요.";
+  const normalizedCode = typeof apiCode === "string" ? apiCode.toUpperCase() : "";
+  if (["MISSING_CLIENT_CREDENTIALS", "MISSING_CLIENT_ID", "MISSING_CLIENT_SECRET"].includes(normalizedCode)) {
+    return "수집용 인증 키 등록이 필요해요.";
+  }
+  if (status === 401) return "수집용 인증 키가 유효하지 않아요. 재등록이 필요해요.";
   if (status === 403) return "앱에 이 API를 사용할 권한이 없습니다.";
   if (status === 404) return "solved.ac 사용자를 찾을 수 없습니다.";
   if (status === 429) return "API 요청 한도에 도달했습니다.";
@@ -110,7 +114,7 @@ async function getStoredCredentials() {
   const credentials = stored[STORAGE_KEYS.credentials];
 
   if (!stored[STORAGE_KEYS.credentialsValidated] || !credentials?.clientId || !credentials?.clientSecret) {
-    throw new ApiError("먼저 인증 정보를 등록하고 검증해 주세요.", 401);
+    throw new ApiError("수집용 인증 키 등록이 필요해요.", 401);
   }
 
   return credentials;

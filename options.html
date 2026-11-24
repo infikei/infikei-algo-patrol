@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>solved.ac 인증 정보 관리 · 알고단속기</title>
+    <title>solved.ac 수집용 인증 키 관리 · 알고단속기</title>
     <link rel="stylesheet" href="options.css">
   </head>
   <body>
@@ -11,8 +11,8 @@
       <header class="page-header">
         <a class="back-link" href="popup.html">← 알고단속기로 돌아가기</a>
         <p class="eyebrow">HCK · ALGO PATROL</p>
-        <h1>Solved.ac 인증 정보</h1>
-        <p class="lead">내 브라우저에서 solved.ac API를 사용할 앱 인증 정보를 관리합니다.</p>
+        <h1>Solved.ac 수집용 인증 키</h1>
+        <p class="lead">내 브라우저에서 solved.ac API를 사용할 수집용 인증 키를 관리합니다.</p>
       </header>
 
       <section class="panel" aria-live="polite">
@@ -20,33 +20,33 @@
           <div class="status-line">
             <span class="status-dot" aria-hidden="true"></span>
             <div>
-              <h2>인증 정보가 등록되어 있어요</h2>
+              <h2>수집용 인증 키가 등록되어 있어요</h2>
               <p>Client Secret은 안전을 위해 다시 표시하지 않습니다.</p>
             </div>
           </div>
           <div class="saved-actions">
-            <button id="changeButton" class="secondary-button" type="button">인증 정보 변경</button>
-            <button id="resetButton" class="danger-button" type="button">인증 정보 초기화</button>
+            <button id="changeButton" class="secondary-button" type="button">수집용 인증 키 변경</button>
+            <button id="resetButton" class="danger-button" type="button">수집용 인증 키 초기화</button>
           </div>
         </div>
 
         <div id="formView" hidden>
           <div class="form-heading">
             <div>
-              <p class="eyebrow">APP CREDENTIALS</p>
-              <h2 id="formTitle">인증 정보 등록</h2>
+              <p class="eyebrow">COLLECTION API KEY</p>
+              <h2 id="formTitle">수집용 인증 키 등록</h2>
             </div>
             <button id="cancelButton" class="quiet-button" type="button" hidden>취소</button>
           </div>
 
           <div class="guide-box">
-            <strong>인증 정보 발급 방법</strong>
+            <strong>수집용 인증 키 발급 방법</strong>
             <ol>
               <li><a href="https://backstage.solved.ac/ko/developer/apps" target="_blank" rel="noreferrer">solved.ac 개발자 콘솔</a>에 로그인합니다.</li>
               <li>애플리케이션 메뉴에서 앱을 만들고 <code>Client ID</code>와 <code>Client Secret</code>을 확인합니다.</li>
-              <li>아래 두 값을 입력한 뒤 먼저 인증 정보를 검증합니다.</li>
+              <li>아래 두 값을 입력한 뒤 먼저 수집용 인증 키를 검증합니다.</li>
             </ol>
-            <p>인증 정보는 이 브라우저에만 저장되며, 확장 프로그램 코드나 Git 저장소에는 포함되지 않습니다.</p>
+            <p>수집용 인증 키는 이 브라우저에만 저장되며, 확장 프로그램 코드나 Git 저장소에는 포함되지 않습니다.</p>
           </div>
 
           <form id="credentialsForm" autocomplete="off">
@@ -59,7 +59,7 @@
             <p id="formMessage" class="form-message" role="status"></p>
 
             <div class="form-actions">
-              <button id="verifyButton" class="secondary-button" type="button" disabled>인증 정보 검증</button>
+              <button id="verifyButton" class="secondary-button" type="button" disabled>수집용 인증 키 검증</button>
               <button id="saveButton" class="primary-button" type="submit" disabled>저장</button>
             </div>
           </form>
@@ -68,7 +68,7 @@
 
       <aside class="privacy-note">
         <span aria-hidden="true">i</span>
-        <p>인증 정보는 확장 프로그램의 로컬 저장소에 보관됩니다. 개인용으로 사용하고, 다른 사람과 브라우저 프로필을 공유하지 마세요.</p>
+        <p>수집용 인증 키는 확장 프로그램의 로컬 저장소에 보관됩니다. 개인용으로 사용하고, 다른 사람과 브라우저 프로필을 공유하지 마세요.</p>
       </aside>
     </main>
     <script type="module" src="options.js"></script>
