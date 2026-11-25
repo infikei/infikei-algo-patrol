@@ -10,10 +10,15 @@
     <main class="app-shell">
       <header class="topbar">
         <div>
-          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.3.0</p>
+          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.3.1</p>
           <h1>오늘의 알고리즘 풀이 현황</h1>
         </div>
-        <button id="settingsButton" class="icon-button" type="button" aria-label="수집용 인증 키 관리">⚙</button>
+        <button id="settingsButton" class="icon-button" type="button" aria-label="수집용 인증 키 관리">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/>
+            <path d="m19.4 15 .04.03a1.8 1.8 0 0 1-2.55 2.55l-.03-.04a1.8 1.8 0 0 0-3.06 1.27v.1a1.8 1.8 0 0 1-3.6 0v-.06a1.8 1.8 0 0 0-3.06-1.27l-.03.04a1.8 1.8 0 1 1-2.55-2.55l.04-.03a1.8 1.8 0 0 0-1.27-3.06h-.1a1.8 1.8 0 0 1 0-3.6h.06a1.8 1.8 0 0 0 1.27-3.06l-.04-.03a1.8 1.8 0 1 1 2.55-2.55l.03.04a1.8 1.8 0 0 0 3.06-1.27v-.1a1.8 1.8 0 0 1 3.6 0v.06a1.8 1.8 0 0 0 3.06 1.27l.03-.04a1.8 1.8 0 1 1 2.55 2.55l-.04.03a1.8 1.8 0 0 0 1.27 3.06h.1a1.8 1.8 0 0 1 0 3.6h-.06A1.8 1.8 0 0 0 19.4 15Z"/>
+          </svg>
+        </button>
       </header>
 
       <section id="credentialNotice" class="notice" hidden>
@@ -26,18 +31,24 @@
 
       <section class="collector-card" aria-labelledby="collectorTitle">
         <div class="section-heading">
-          <h2 id="collectorTitle">사용자 목록 (0명)</h2>
-          <div class="list-actions">
-            <button id="cancelEditButton" class="text-button cancel-edit-button" type="button" hidden>취소</button>
-            <button id="editButton" class="text-button" type="button" hidden>편집</button>
+          <div class="heading-title-group">
+            <h2 id="collectorTitle">사용자 목록 (0명)</h2>
+            <div class="list-actions">
+              <button id="cancelEditButton" class="text-button cancel-edit-button" type="button" hidden>취소</button>
+              <button id="editButton" class="text-button" type="button" hidden>편집</button>
+            </div>
           </div>
+          <button id="collectButton" class="primary-button" type="button" disabled>
+            <span id="collectLabel">전체 수집</span>
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
 
         <form id="addHandleForm" class="add-form">
           <label class="visually-hidden" for="handleInput">solved.ac 핸들</label>
           <input id="handleInput" name="handle" type="text" maxlength="64" placeholder="solved.ac 핸들 입력" autocomplete="off" required>
           <label class="visually-hidden" for="memoInput">별명/메모</label>
-          <input id="memoInput" name="memo" type="text" maxlength="40" placeholder="별명/메모" autocomplete="off" aria-label="별명/메모">
+          <input id="memoInput" name="memo" type="text" maxlength="40" placeholder="별명/메모(선택)" autocomplete="off" aria-label="별명/메모(선택)">
           <button id="addButton" class="add-button" type="submit">추가</button>
         </form>
 
@@ -51,10 +62,6 @@
 
         <div class="collector-footer">
           <p id="statusMessage" class="status-message" role="status">사용자 핸들을 추가해 주세요.</p>
-          <button id="collectButton" class="primary-button" type="button" disabled>
-            <span id="collectLabel">전체 수집</span>
-            <span aria-hidden="true">→</span>
-          </button>
         </div>
       </section>
 

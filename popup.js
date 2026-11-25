@@ -24,7 +24,6 @@ let draftHandles = null;
 let memos = {};
 let draftMemos = null;
 let results = {};
-let profiles = {};
 let hasCredentials = false;
 let activeCollection = null;
 let collectionProgress = null;
@@ -57,41 +56,22 @@ function formatCollectionTime(timestamp) {
   return `${period} ${String(hour).padStart(2, "0")}:${minute}`;
 }
 
-function profileLabel(handle, memoMap = memos) {
-  const memo = memoMap[handleKey(handle)];
-  return memo ? `${handle}(${memo})` : handle;
-}
-
 function makeRow(handle) {
   const row = document.createElement("article");
   row.className = "handle-row";
-
-  const avatar = document.createElement("span");
-  avatar.className = "avatar";
-  avatar.setAttribute("aria-hidden", "true");
-  const profile = profiles[handleKey(handle)];
-  if (profile?.thumbnailDataUrl) {
-    const image = document.createElement("img");
-    image.src = profile.thumbnailDataUrl;
-    image.alt = "";
-    image.addEventListener("error", () => {
-      avatar.replaceChildren(document.createTextNode(handle.slice(0, 1) || "?"));
-    }, { once: true });
-    avatar.append(image);
-  } else {
-    avatar.textContent = handle.slice(0, 1) || "?";
-  }
 
   const info = document.createElement("div");
   info.className = "handle-info";
 
   const name = document.createElement("a");
   name.className = "handle-name";
-  name.textContent = profileLabel(handle);
+  name.textContent = handle;
   name.href = `https://solved.ac/u/${encodeURIComponent(handle)}`;
   name.target = "_blank";
   name.rel = "noopener noreferrer";
-  name.setAttribute("aria-label", `${profileLabel(handle)} solved.ac 프로필 열기`);
+  name.setAttribute("aria-label", `${handle} solved.ac 프로필 열기`);
+
+  const memo = (draftMemos ?? memos)[handleKey(handle)] || "";
 
   const result = results[handleKey(handle)];
   const todayResult = result?.date === getSolvedAcDate() ? result : null;
@@ -105,39 +85,37 @@ function makeRow(handle) {
     memoInput.className = "memo-edit-input";
     memoInput.type = "text";
     memoInput.maxLength = 40;
-    memoInput.placeholder = "별명/메모";
+    memoInput.placeholder = "별명/메모(선택)";
     memoInput.setAttribute("aria-label", `${handle} 별명/메모`);
-    memoInput.value = draftMemos[handleKey(handle)] || "";
+    memoInput.value = memo;
     memoInput.addEventListener("input", () => {
       const memo = memoInput.value.trim();
       if (memo) draftMemos[handleKey(handle)] = memo;
       else delete draftMemos[handleKey(handle)];
-      name.textContent = profileLabel(handle, draftMemos);
-      name.setAttribute("aria-label", `${name.textContent} solved.ac 프로필 열기`);
     });
     info.append(memoInput);
+  } else if (memo) {
+    const memoText = document.createElement("p");
+    memoText.className = "handle-memo";
+    memoText.textContent = memo;
+    info.append(memoText);
   }
+
   info.append(detail);
 
   const count = document.createElement("span");
   count.className = "solved-count";
-  const countValue = document.createElement("span");
-  const countLabel = document.createElement("small");
   if (!todayResult) {
-    countValue.className = "not-collected";
-    countValue.textContent = "수집 전";
-    countLabel.textContent = "";
+    count.classList.add("not-collected");
+    count.textContent = "수집 전";
   } else if (todayResult.error) {
-    countValue.className = "error-count";
-    countValue.textContent = "오류";
-    countLabel.textContent = "재시도";
+    count.classList.add("error-count");
+    count.textContent = "오류";
     row.classList.add("has-error");
     row.title = todayResult.error;
   } else {
-    countValue.textContent = String(todayResult.solvedCount);
-    countLabel.textContent = "문제";
+    count.textContent = `${todayResult.solvedCount}문제`;
   }
-  count.append(countValue, countLabel);
 
   if (draftHandles) {
     const remove = document.createElement("button");
@@ -150,7 +128,7 @@ function makeRow(handle) {
       delete draftMemos[handleKey(handle)];
       render();
     });
-    row.append(avatar, info, count, remove);
+    row.append(info, count, remove);
   } else {
     const collectButton = document.createElement("button");
     collectButton.className = "row-collect-button";
@@ -160,7 +138,7 @@ function makeRow(handle) {
     collectButton.disabled = !hasCredentials || activeCollection !== null;
     collectButton.setAttribute("aria-label", `${handle} ${collectButton.textContent}`);
     collectButton.addEventListener("click", () => collectOne(handle));
-    row.append(avatar, info, count, collectButton);
+    row.append(info, count, collectButton);
   }
 
   return row;
@@ -182,7 +160,6 @@ function render() {
   });
 
   elements.collectButton.disabled = !hasCredentials || handles.length === 0 || activeCollection !== null || draftHandles !== null;
-  elements.collectButton.classList.toggle("busy", activeCollection?.type === "all");
   elements.collectLabel.textContent = "전체 수집";
   elements.status.textContent = statusMessage;
   elements.status.className = `status-message ${statusKind}`.trim();
@@ -202,7 +179,6 @@ async function loadState() {
     STORAGE_KEYS.handles,
     STORAGE_KEYS.results,
     STORAGE_KEYS.handleMemos,
-    STORAGE_KEYS.profileCache
   ]);
   hasCredentials = Boolean(
     stored[STORAGE_KEYS.credentialsValidated]
@@ -212,10 +188,8 @@ async function loadState() {
   handles = stored[STORAGE_KEYS.handles] || [];
   results = stored[STORAGE_KEYS.results] || {};
   memos = stored[STORAGE_KEYS.handleMemos] || {};
-  profiles = stored[STORAGE_KEYS.profileCache] || {};
   elements.versionLabel.textContent = `인피케이 알고단속기 v${chrome.runtime.getManifest().version}`;
   render();
-  requestProfileRefresh();
 }
 
 async function addHandle(event) {
@@ -239,7 +213,6 @@ async function addHandle(event) {
   elements.handleInput.value = "";
   elements.memoInput.value = "";
   render();
-  requestProfileRefresh([handle]);
 }
 
 async function toggleEdit() {
@@ -264,7 +237,6 @@ async function toggleEdit() {
       [STORAGE_KEYS.results]: results,
       [STORAGE_KEYS.handleMemos]: memos
     });
-    await chrome.runtime.sendMessage({ type: "PRUNE_PROFILE_CACHE", handles }).catch(() => {});
   } else {
     draftHandles = [...handles];
     draftMemos = { ...memos };
@@ -276,19 +248,6 @@ function cancelEdit() {
   draftHandles = null;
   draftMemos = null;
   render();
-}
-
-function requestProfileRefresh(targetHandles = handles) {
-  if (!hasCredentials || !targetHandles.length) return;
-  chrome.runtime.sendMessage({ type: "REFRESH_PROFILES", handles: targetHandles }).catch(() => {});
-}
-
-function listenForProfileUpdates() {
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes[STORAGE_KEYS.profileCache]) return;
-    profiles = changes[STORAGE_KEYS.profileCache].newValue || {};
-    render();
-  });
 }
 
 function listenForProgress() {
@@ -383,6 +342,5 @@ elements.cancelEditButton.addEventListener("click", cancelEdit);
 elements.collectButton.addEventListener("click", collectAll);
 elements.settingsButton.addEventListener("click", openSettings);
 elements.openSettingsButton.addEventListener("click", openSettings);
-listenForProfileUpdates();
 listenForProgress();
 loadState().catch(() => setStatus("확장 프로그램 저장소를 읽을 수 없습니다.", "error"));

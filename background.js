@@ -1,8 +1,6 @@
-import { STORAGE_KEYS, handleKey } from "./shared.js";
+import { STORAGE_KEYS } from "./shared.js";
 
 const API_BASE = "https://solved.ac/api/v4";
-const PROFILE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const PROFILE_THUMBNAIL_SIZE = 96;
 
 class ApiError extends Error {
   constructor(message, status, retryAfter = null) {
@@ -201,132 +199,6 @@ async function collectAll(handles, date) {
   return results;
 }
 
-function isAllowedProfileImageUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:"
-      && (url.hostname === "solved.ac" || url.hostname === "static.solved.ac");
-  } catch {
-    return false;
-  }
-}
-
-async function makeThumbnailDataUrl(imageUrl) {
-  if (!isAllowedProfileImageUrl(imageUrl)) return null;
-
-  // 프로필 사진 서버에는 API 인증 헤더를 보내지 않는다.
-  const response = await fetch(imageUrl, { headers: { Accept: "image/*" } });
-  if (!response.ok || !response.headers.get("Content-Type")?.startsWith("image/")) return null;
-
-  const bitmap = await createImageBitmap(await response.blob());
-  try {
-    const side = Math.min(bitmap.width, bitmap.height);
-    const canvas = new OffscreenCanvas(PROFILE_THUMBNAIL_SIZE, PROFILE_THUMBNAIL_SIZE);
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-
-    // 목록에서 쓰는 정사각형 아바타에 맞춰 가운데를 자르고 작은 WebP로 저장한다.
-    context.drawImage(
-      bitmap,
-      (bitmap.width - side) / 2,
-      (bitmap.height - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      PROFILE_THUMBNAIL_SIZE,
-      PROFILE_THUMBNAIL_SIZE
-    );
-    const thumbnail = await canvas.convertToBlob({ type: "image/webp", quality: 0.8 });
-    const bytes = new Uint8Array(await thumbnail.arrayBuffer());
-    let binary = "";
-    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-    }
-    return `data:image/webp;base64,${btoa(binary)}`;
-  } finally {
-    bitmap.close();
-  }
-}
-
-async function saveProfileCache(cache) {
-  await chrome.storage.local.set({ [STORAGE_KEYS.profileCache]: cache });
-}
-
-async function isHandleStillWatched(handle) {
-  const stored = await chrome.storage.local.get(STORAGE_KEYS.handles);
-  return (stored[STORAGE_KEYS.handles] || []).some((savedHandle) => handleKey(savedHandle) === handleKey(handle));
-}
-
-async function refreshProfiles(handles) {
-  const credentials = await getStoredCredentials();
-  let stored = await chrome.storage.local.get(STORAGE_KEYS.profileCache);
-  let cache = stored[STORAGE_KEYS.profileCache] || {};
-
-  for (const handle of handles) {
-    const key = handleKey(handle);
-    const previous = cache[key] || {};
-    const lastAttempt = Date.parse(previous.attemptedAt || "");
-    if (Number.isFinite(lastAttempt) && Date.now() - lastAttempt < PROFILE_CACHE_TTL_MS) continue;
-
-    try {
-      await assertRateLimitElapsed(credentials);
-      const attemptedAt = new Date().toISOString();
-      cache[key] = { ...previous, attemptedAt };
-      await saveProfileCache(cache);
-
-      const payload = await requestJson(`${API_BASE}/users/${encodeHandle(handle)}`, credentials);
-      const imageUrl = payload?.profileImageUrl;
-      let updated;
-
-      if (!imageUrl) {
-        updated = { attemptedAt, imageUrl: null, thumbnailDataUrl: null };
-      } else if (imageUrl === previous.imageUrl && previous.thumbnailDataUrl) {
-        updated = { attemptedAt, imageUrl, thumbnailDataUrl: previous.thumbnailDataUrl };
-      } else {
-        const thumbnailDataUrl = await makeThumbnailDataUrl(imageUrl);
-        updated = thumbnailDataUrl
-          ? { attemptedAt, imageUrl, thumbnailDataUrl }
-          : { ...previous, attemptedAt };
-      }
-
-      if (await isHandleStillWatched(handle)) {
-        cache[key] = updated;
-        await saveProfileCache(cache);
-      }
-    } catch (error) {
-      // 프로필을 못 불러와도 풀이 수집은 계속할 수 있고, 429면 남은 프로필 조회를 멈춘다.
-      if (error.status === 429) break;
-      if (await isHandleStillWatched(handle)) {
-        cache[key] = { ...previous, attemptedAt: cache[key]?.attemptedAt };
-        await saveProfileCache(cache);
-      }
-    }
-  }
-}
-
-let profileRefreshQueue = Promise.resolve();
-
-function refreshProfilesOnce(handles) {
-  const task = profileRefreshQueue.then(() => refreshProfiles(handles));
-  profileRefreshQueue = task.catch(() => {});
-  return task;
-}
-
-function pruneProfileCache(handles) {
-  const task = profileRefreshQueue.then(async () => {
-    const stored = await chrome.storage.local.get(STORAGE_KEYS.profileCache);
-    const cache = stored[STORAGE_KEYS.profileCache] || {};
-    const watchedKeys = new Set(handles.map(handleKey));
-    for (const key of Object.keys(cache)) {
-      if (!watchedKeys.has(key)) delete cache[key];
-    }
-    await saveProfileCache(cache);
-  });
-  profileRefreshQueue = task.catch(() => {});
-  return task;
-}
-
 let collectionInProgress = false;
 
 function respondWithCollection(sendResponse, operation) {
@@ -359,7 +231,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message?.type === "COLLECT_ALL") {
     respondWithCollection(sendResponse, async () => {
-      await profileRefreshQueue;
       return { results: await collectAll(message.handles || [], message.date) };
     });
     return true;
@@ -367,29 +238,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message?.type === "COLLECT_ONE") {
     respondWithCollection(sendResponse, async () => {
-      await profileRefreshQueue;
       return { result: await collectOne(message.handle, message.date) };
     });
     return true;
   }
 
-  if (message?.type === "REFRESH_PROFILES") {
-    if (collectionInProgress) {
-      sendResponse({ ok: true, skipped: true });
-      return false;
-    }
-    refreshProfilesOnce(message.handles || [])
-      .then(() => sendResponse({ ok: true }))
-      .catch((error) => sendResponse({ ok: false, error: error.message }));
-    return true;
-  }
-
-  if (message?.type === "PRUNE_PROFILE_CACHE") {
-    pruneProfileCache(message.handles || [])
-      .then(() => sendResponse({ ok: true }))
-      .catch((error) => sendResponse({ ok: false, error: error.message }));
-    return true;
-  }
-
   return false;
+});
+
+// 이전 버전에 저장된 프로필 사진 캐시만 정리하고 다른 사용자 데이터는 보존한다.
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.storage.local.remove("profileCache").catch(() => {});
 });

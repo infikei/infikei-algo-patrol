@@ -4,7 +4,6 @@ export const STORAGE_KEYS = {
   handles: "watchedHandles",
   handleMemos: "handleMemos",
   results: "activityResults",
-  profileCache: "profileCache",
   rateLimitState: "apiRateLimitState"
 };
 
