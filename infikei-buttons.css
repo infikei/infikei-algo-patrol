@@ -18,6 +18,11 @@
   --btn-disabled-bg-hover: #cbd6e8;
   --btn-disabled-border: #cbd6e8;
   --btn-disabled-text: #687590;
+
+  --btn-danger-bg: #fffafa;
+  --btn-danger-bg-hover: #fff0ee;
+  --btn-danger-border: #f0dedd;
+  --btn-danger-text: #a34b43;
 }
 
 /* 실제 행동 버튼에만 적용한다. 링크 탐색·선택지·라디오 카드에는 전파하지 않는다. */
@@ -39,6 +44,12 @@
   --button-hover: var(--btn-primary-bg-hover);
   --button-border: var(--btn-primary-border);
   --button-text: var(--btn-primary-text);
+}
+.button.danger {
+  --button-bg: var(--btn-danger-bg);
+  --button-hover: var(--btn-danger-bg-hover);
+  --button-border: var(--btn-danger-border);
+  --button-text: var(--btn-danger-text);
 }
 .button:disabled {
   --button-bg: var(--btn-disabled-bg);

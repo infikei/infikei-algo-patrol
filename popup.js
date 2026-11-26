@@ -5,6 +5,7 @@ const elements = {
   handleInput: document.querySelector("#handleInput"),
   memoInput: document.querySelector("#memoInput"),
   addButton: document.querySelector("#addButton"),
+  addMessage: document.querySelector("#addMessage"),
   handleList: document.querySelector("#handleList"),
   emptyState: document.querySelector("#emptyState"),
   collectorTitle: document.querySelector("#collectorTitle"),
@@ -12,7 +13,7 @@ const elements = {
   cancelEditButton: document.querySelector("#cancelEditButton"),
   collectButton: document.querySelector("#collectButton"),
   collectLabel: document.querySelector("#collectLabel"),
-  status: document.querySelector("#statusMessage"),
+  collectionMessage: document.querySelector("#collectionMessage"),
   credentialNotice: document.querySelector("#credentialNotice"),
   settingsButton: document.querySelector("#settingsButton"),
   openSettingsButton: document.querySelector("#openSettingsButton"),
@@ -27,33 +28,46 @@ let results = {};
 let hasCredentials = false;
 let activeCollection = null;
 let collectionProgress = null;
-let statusMessage = "";
-let statusKind = "";
 
 function visibleHandles() {
   return draftHandles ?? handles;
 }
 
-function setStatus(message, kind = "") {
-  statusMessage = message;
-  statusKind = kind;
-  elements.status.textContent = message;
-  elements.status.className = `status-message ${kind}`.trim();
+function setCollectionError(message) {
+  elements.collectionMessage.textContent = message;
+  elements.collectionMessage.hidden = !message;
+}
+
+function setAddError(message) {
+  elements.addMessage.textContent = message;
+  elements.addMessage.hidden = !message;
 }
 
 function openSettings() {
   chrome.runtime.openOptionsPage();
 }
 
-function formatCollectionTime(timestamp) {
-  if (!timestamp) return "없음";
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return "없음";
-
+function formatTime(date) {
   const period = date.getHours() < 12 ? "오전" : "오후";
   const hour = date.getHours() % 12 || 12;
   const minute = String(date.getMinutes()).padStart(2, "0");
   return `${period} ${String(hour).padStart(2, "0")}:${minute}`;
+}
+
+function localDayNumber(date) {
+  // 경과 24시간이 아니라 현지 달력 날짜 차이를 사용해 자정 직후도 어제로 표시한다.
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+}
+
+function formatLastCollected(timestamp) {
+  if (!timestamp) return "수집이 필요해요.";
+  const collectedAt = new Date(timestamp);
+  if (Number.isNaN(collectedAt.getTime())) return "수집이 필요해요.";
+
+  const daysAgo = localDayNumber(new Date()) - localDayNumber(collectedAt);
+  if (daysAgo <= 0) return `마지막 수집: ${formatTime(collectedAt)}`;
+  if (daysAgo === 1) return `마지막 수집: 어제 ${formatTime(collectedAt)}`;
+  return `마지막 수집: ${daysAgo}일 전`;
 }
 
 function makeRow(handle) {
@@ -77,7 +91,7 @@ function makeRow(handle) {
   const todayResult = result?.date === getSolvedAcDate() ? result : null;
   const detail = document.createElement("p");
   detail.className = "handle-result";
-  detail.textContent = `마지막 수집: ${formatCollectionTime(result?.lastCollectedAt)}`;
+  detail.textContent = formatLastCollected(result?.lastCollectedAt);
   info.append(name);
 
   if (draftHandles) {
@@ -102,6 +116,12 @@ function makeRow(handle) {
   }
 
   info.append(detail);
+  if (todayResult?.error) {
+    const error = document.createElement("p");
+    error.className = "handle-error";
+    error.textContent = todayResult.error;
+    info.append(error);
+  }
 
   const count = document.createElement("span");
   count.className = "solved-count";
@@ -112,14 +132,13 @@ function makeRow(handle) {
     count.classList.add("error-count");
     count.textContent = "오류";
     row.classList.add("has-error");
-    row.title = todayResult.error;
   } else {
     count.textContent = `${todayResult.solvedCount}문제`;
   }
 
   if (draftHandles) {
     const remove = document.createElement("button");
-    remove.className = "remove-button";
+    remove.className = "button danger remove-button";
     remove.type = "button";
     remove.textContent = "×";
     remove.setAttribute("aria-label", `${handle} 삭제`);
@@ -131,7 +150,7 @@ function makeRow(handle) {
     row.append(info, count, remove);
   } else {
     const collectButton = document.createElement("button");
-    collectButton.className = "row-collect-button";
+    collectButton.className = "button secondary row-collect-button";
     collectButton.type = "button";
     const isCollecting = activeCollection?.type === "one" && handleKey(activeCollection.handle) === handleKey(handle);
     collectButton.textContent = isCollecting ? "수집 중..." : "수집";
@@ -161,14 +180,8 @@ function render() {
 
   elements.collectButton.disabled = !hasCredentials || handles.length === 0 || activeCollection !== null || draftHandles !== null;
   elements.collectLabel.textContent = "전체 수집";
-  elements.status.textContent = statusMessage;
-  elements.status.className = `status-message ${statusKind}`.trim();
-  if (activeCollection?.type === "one") {
-    elements.status.textContent = `${activeCollection.handle} 수집 중...`;
-    elements.status.className = "status-message";
-  } else if (activeCollection?.type === "all" && collectionProgress) {
-    elements.status.textContent = `전체 수집 중... (${collectionProgress.completed}/${collectionProgress.total})`;
-    elements.status.className = "status-message";
+  if (activeCollection?.type === "all" && collectionProgress) {
+    elements.collectLabel.textContent = `수집 중.. (${collectionProgress.completed}/${collectionProgress.total})`;
   }
 }
 
@@ -195,12 +208,13 @@ async function loadState() {
 async function addHandle(event) {
   event.preventDefault();
   if (draftHandles || activeCollection) return;
+  setAddError("");
   const handle = normalizeHandle(elements.handleInput.value);
   const memo = elements.memoInput.value.trim();
   if (!handle) return;
 
   if (handles.some((savedHandle) => handleKey(savedHandle) === handleKey(handle))) {
-    setStatus("이미 등록된 핸들이에요.", "error");
+    setAddError("이미 등록된 핸들이에요.");
     return;
   }
 
@@ -274,7 +288,7 @@ async function saveResults(newResults) {
 
 async function collectOne(handle) {
   if (!hasCredentials || activeCollection || draftHandles) return;
-  setStatus("");
+  setCollectionError("");
   activeCollection = { type: "one", handle };
   collectionProgress = null;
   render();
@@ -286,13 +300,12 @@ async function collectOne(handle) {
       date: getSolvedAcDate()
     });
     if (!response?.ok) {
-      setStatus(response?.error || "수집을 시작하지 못했습니다.", "error");
+      setCollectionError(response?.error || "수집을 시작하지 못했습니다.");
       return;
     }
     await saveResults([response.result]);
-    if (response.result.error) setStatus(response.result.error, "error");
   } catch {
-    setStatus("수집 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.", "error");
+    setCollectionError("수집 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.");
   } finally {
     activeCollection = null;
     render();
@@ -301,7 +314,7 @@ async function collectOne(handle) {
 
 async function collectAll() {
   if (!hasCredentials || !handles.length || activeCollection || draftHandles) return;
-  setStatus("");
+  setCollectionError("");
   activeCollection = { type: "all" };
   collectionProgress = { completed: 0, total: handles.length };
   render();
@@ -314,21 +327,13 @@ async function collectAll() {
     });
 
     if (!response?.ok) {
-      setStatus(response?.error || "수집을 시작하지 못했습니다.", "error");
+      setCollectionError(response?.error || "수집을 시작하지 못했습니다.");
       return;
     }
 
     await saveResults(response.results);
-    const errors = response.results.filter((result) => result.error).length;
-    if (errors) {
-      const credentialError = response.results.find((result) =>
-        result.error === "수집용 인증 키 등록이 필요해요."
-        || result.error === "수집용 인증 키가 유효하지 않아요. 재등록이 필요해요."
-      );
-      setStatus(credentialError?.error || `${errors}명의 수집에 실패했어요.`, "error");
-    }
   } catch {
-    setStatus("수집 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.", "error");
+    setCollectionError("수집 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.");
   } finally {
     activeCollection = null;
     collectionProgress = null;
@@ -337,10 +342,11 @@ async function collectAll() {
 }
 
 elements.addForm.addEventListener("submit", addHandle);
+elements.handleInput.addEventListener("input", () => setAddError(""));
 elements.editButton.addEventListener("click", toggleEdit);
 elements.cancelEditButton.addEventListener("click", cancelEdit);
 elements.collectButton.addEventListener("click", collectAll);
 elements.settingsButton.addEventListener("click", openSettings);
 elements.openSettingsButton.addEventListener("click", openSettings);
 listenForProgress();
-loadState().catch(() => setStatus("확장 프로그램 저장소를 읽을 수 없습니다.", "error"));
+loadState().catch(() => setCollectionError("확장 프로그램 저장소를 읽을 수 없습니다."));
