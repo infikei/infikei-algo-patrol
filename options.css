@@ -31,7 +31,7 @@ h1 { margin: 0; font-size: 28px; letter-spacing: -.045em; }
 h2 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
 .status-line p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .saved-actions { display: flex; gap: 10px; margin-top: 26px; padding-top: 21px; border-top: 1px solid #edf0f6; }
-.secondary-button, .danger-button, .primary-button, .quiet-button { min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 12px; font-weight: 720; }
+.secondary-button, .secondary-danger-button, .primary-button, .quiet-button { min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 12px; font-weight: 720; }
 .quiet-button { min-height: 34px; padding: 0 10px; }
 .form-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .guide-box { margin-bottom: 23px; padding: 16px; border: 1px solid #dce7f7; border-radius: 12px; background: #f1f6ff; box-shadow: 0 1px 3px #29344a14; }

@@ -33,7 +33,7 @@ h1, h2, p { margin-top: 0; }
 h1 { margin-bottom: 0; font-size: 21px; line-height: 1.2; letter-spacing: -.04em; }
 h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .icon-button { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; }
-.icon-button svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 14px; border: 1px solid #d9e5f7; border-radius: 15px; background: #edf4ff; box-shadow: 0 1px 3px #29344a14; }
 .notice strong { font-size: 12px; }
@@ -58,12 +58,12 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .user-card.is-editing { border-color: #d9e5f7; }
 .user-card-main { display: flex; align-items: center; gap: 9px; min-height: 34px; }
 .user-card.is-editing .user-card-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-.handle-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.handle-name { display: block; margin: 0; color: #34435f; font-size: 12px; font-weight: 720; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
-.handle-name:hover { color: var(--blue-dark); }
-.handle-name:focus-visible { border-radius: 3px; outline: 2px solid #8eafe0; outline-offset: 2px; }
-.handle-memo { margin: 2px 0 3px; color: #71809a; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
-.handle-result { margin: 0; color: #8995aa; font-size: 10px; }
+.user-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.user-handle { display: block; margin: 0; color: #34435f; font-size: 12px; font-weight: 720; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.user-handle:hover { color: var(--blue-dark); }
+.user-handle:focus-visible { border-radius: 3px; outline: 2px solid #8eafe0; outline-offset: 2px; }
+.user-memo { margin: 2px 0 3px; color: #71809a; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.user-result { margin: 0; color: #8995aa; font-size: 10px; }
 .handle-error { margin: 2px 0 0; color: #b44c40; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
 .user-edit-input { display: block; width: 100%; min-width: 0; height: 32px; margin: 0 0 5px; padding: 0 8px; border: 1px solid #e0e6f0; border-radius: 8px; outline: none; background: #fafbfe; color: var(--ink); font-size: 10px; box-shadow: 0 1px 3px #29344a14; }
 .user-edit-input:focus { border-color: #91b0df; box-shadow: 0 0 0 3px rgb(93 134 199 / 12%); }
@@ -72,11 +72,10 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .solved-count { flex: 0 0 auto; color: #344c73; font-size: 13px; font-weight: 760; white-space: nowrap; }
 .solved-count.not-collected { color: #8995aa; font-size: 10px; font-weight: 600; }
 .solved-count.error-count { color: #b44c40; font-size: 11px; }
-.row-collect-button { flex: 0 0 auto; min-width: 42px; height: 30px; padding: 0 7px; border-radius: 9px; font-size: 10px; font-weight: 750; }
-.row-collect-button:disabled { cursor: not-allowed; }
 .user-card-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
-.card-action-button { min-height: 27px; padding: 0 7px; border-radius: 8px; font-size: 9px; font-weight: 720; white-space: nowrap; }
-.user-card.is-editing .handle-info { grid-column: 1 / -1; }
+/* 높이와 모서리는 맞추고, 너비는 라벨에 맞춰 사용자 정보 공간을 확보한다. */
+.card-action-button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 42px; height: 30px; min-height: 30px; padding: 0 7px; border-radius: 8px; font-size: 10px; font-weight: 720; white-space: nowrap; }
+.user-card.is-editing .user-info { grid-column: 1 / -1; }
 .user-card.is-editing .solved-count { grid-column: 1; align-self: center; }
 .user-card.is-editing .user-card-actions { grid-column: 2; justify-content: flex-end; }
 

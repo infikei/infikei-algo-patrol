@@ -11,13 +11,14 @@
     <main class="app-shell">
       <header class="topbar">
         <div>
-          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.3.3</p>
+          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.3.4</p>
           <h1>오늘의 알고리즘 풀이 현황</h1>
         </div>
-        <button id="settingsButton" class="button secondary icon-button" type="button" aria-label="수집용 인증 키 관리">
+        <button id="settingsButton" class="button secondary-blue icon-button" type="button" aria-label="수집용 인증 키 관리">
+          <!-- Lucide Settings를 로컬에 포함한다. 원본 출처와 라이선스는 THIRD_PARTY_NOTICES.md에 기록한다. -->
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-            <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/>
-            <path d="m19.4 15 .04.03a1.8 1.8 0 0 1-2.55 2.55l-.03-.04a1.8 1.8 0 0 0-3.06 1.27v.1a1.8 1.8 0 0 1-3.6 0v-.06a1.8 1.8 0 0 0-3.06-1.27l-.03.04a1.8 1.8 0 1 1-2.55-2.55l.04-.03a1.8 1.8 0 0 0-1.27-3.06h-.1a1.8 1.8 0 0 1 0-3.6h.06a1.8 1.8 0 0 0 1.27-3.06l-.04-.03a1.8 1.8 0 1 1 2.55-2.55l.03.04a1.8 1.8 0 0 0 3.06-1.27v-.1a1.8 1.8 0 0 1 3.6 0v.06a1.8 1.8 0 0 0 3.06 1.27l.03-.04a1.8 1.8 0 1 1 2.55 2.55l-.04.03a1.8 1.8 0 0 0 1.27 3.06h.1a1.8 1.8 0 0 1 0 3.6h-.06A1.8 1.8 0 0 0 19.4 15Z"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
           </svg>
         </button>
       </header>
@@ -27,7 +28,7 @@
           <strong>수집용 인증 키 등록이 필요해요.</strong>
           <p>solved.ac 앱의 수집용 인증 키를 등록하면 사용자 수집을 시작할 수 있어요.</p>
         </div>
-        <button id="openSettingsButton" class="button secondary text-button" type="button">등록하기 <span aria-hidden="true">→</span></button>
+        <button id="openSettingsButton" class="button secondary-blue text-button" type="button">등록하기 <span aria-hidden="true">→</span></button>
       </section>
 
       <section class="collector-card" aria-labelledby="collectorTitle">
@@ -36,7 +37,7 @@
             <h2 id="collectorTitle">사용자 목록 (0명)</h2>
           </div>
           <div class="collection-actions">
-            <button id="collectButton" class="button primary primary-button" type="button" disabled>
+            <button id="collectButton" class="button primary-blue primary-button" type="button" disabled>
               <span id="collectLabel">전체 수집</span>
             </button>
             <p id="collectionMessage" class="collection-message" role="alert" hidden></p>
@@ -48,7 +49,7 @@
           <input id="userHandleInput" name="handle" type="text" maxlength="64" placeholder="solved.ac 핸들 입력" autocomplete="off" required>
           <label class="visually-hidden" for="userMemoInput">별명/메모</label>
           <input id="userMemoInput" name="memo" type="text" maxlength="40" placeholder="별명/메모(선택)" autocomplete="off" aria-label="별명/메모(선택)">
-          <button id="addUserButton" class="button secondary add-button" type="submit">추가</button>
+          <button id="addUserButton" class="button secondary-blue add-button" type="submit">추가</button>
         </form>
         <p id="addHandleFormMessage" class="add-message" role="alert" hidden></p>
 

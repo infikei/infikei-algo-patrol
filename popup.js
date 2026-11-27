@@ -88,7 +88,7 @@ function makeUserCard(user) {
   content.className = "user-card-main";
 
   const info = document.createElement("div");
-  info.className = "handle-info";
+  info.className = "user-info";
 
   if (isEditing) {
     const handleInput = document.createElement("input");
@@ -132,7 +132,7 @@ function makeUserCard(user) {
     }
   } else {
     const name = document.createElement("a");
-    name.className = "handle-name";
+    name.className = "user-handle";
     name.textContent = user.handle;
     name.href = `https://solved.ac/u/${encodeURIComponent(user.handle)}`;
     name.target = "_blank";
@@ -142,7 +142,7 @@ function makeUserCard(user) {
 
     if (user.memo) {
       const memoText = document.createElement("p");
-      memoText.className = "handle-memo";
+      memoText.className = "user-memo";
       memoText.textContent = user.memo;
       info.append(memoText);
     }
@@ -162,7 +162,7 @@ function makeUserCard(user) {
   );
 
   const detail = document.createElement("p");
-  detail.className = "handle-result";
+  detail.className = "user-result";
   detail.textContent = formatLastCollected(result?.lastCollectedAt, handleChanged);
   info.append(detail);
 
@@ -190,13 +190,13 @@ function makeUserCard(user) {
 
   if (isEditing) {
     if (pendingDeleteUserId === user.id) {
-      const confirmDeleteButton = createButton("삭제", "danger card-action-button", () => deleteUser(user.id));
-      const keepButton = createButton("유지", "secondary card-action-button", cancelDeleteRequest);
+      const confirmDeleteButton = createButton("삭제", "primary-danger card-action-button", () => deleteUser(user.id));
+      const keepButton = createButton("유지", "secondary-blue card-action-button", cancelDeleteRequest);
       actions.append(confirmDeleteButton, keepButton);
     } else {
-      const saveButton = createButton("저장", "primary card-action-button", () => saveUserEdit(user.id));
-      const cancelButton = createButton("취소", "secondary card-action-button", cancelUserEdit);
-      const deleteButton = createButton("삭제", "danger card-action-button", () => requestDeleteUser(user.id));
+      const saveButton = createButton("저장", "primary-blue card-action-button", () => saveUserEdit(user.id));
+      const cancelButton = createButton("취소", "secondary-blue card-action-button", cancelUserEdit);
+      const deleteButton = createButton("삭제", "secondary-danger card-action-button", () => requestDeleteUser(user.id));
       actions.append(saveButton, cancelButton, deleteButton);
     }
   } else {
@@ -204,13 +204,13 @@ function makeUserCard(user) {
       activeCollection?.type === "one" && handleKey(activeCollection.handle) === handleKey(user.handle)
         ? "수집 중..."
         : "수집",
-      "secondary row-collect-button",
+      "secondary-blue card-action-button",
       () => collectOne(user.handle),
       `${user.handle} 개별 수집`
     );
     collectButton.disabled = !hasCredentials || activeCollection !== null || editingUser !== null;
 
-    const editButton = createButton("편집", "secondary card-action-button", () => startUserEdit(user));
+    const editButton = createButton("편집", "secondary-blue card-action-button", () => startUserEdit(user));
     editButton.disabled = activeCollection !== null || editingUser !== null;
     actions.append(collectButton, editButton);
   }

@@ -1,77 +1,101 @@
-/* 버튼의 색상과 상태를 관리한다. 화면별 크기·배치는 각 화면 CSS에서 정한다. */
+/* 버튼 색상은 의미와 위계로 고르고, 크기와 배치는 화면 CSS에서 정한다. */
 :root {
   --btn-shadow: 0 1px 3px #29344a14;
   --btn-hover-shadow: 0 2px 5px #29344a20;
+  --btn-disabled-shadow: 0 1px 3px #00000014;
 
-  /* 동작 역할을 기준으로 색을 선택해 화면마다 같은 버튼 의미를 유지한다. */
-  --btn-primary-bg: #5d86c7;
-  --btn-primary-bg-hover: #456ea8;
-  --btn-primary-border: #456ea8;
-  --btn-primary-text: #fff;
+  --btn-primary-blue-bg: #5d86c7;
+  --btn-primary-blue-bg-hover: #456ea8;
+  --btn-primary-blue-border: #456ea8;
+  --btn-primary-blue-text: #fff;
 
-  --btn-secondary-bg: #fff;
-  --btn-secondary-bg-hover: #f0f5fd;
-  --btn-secondary-border: #d9e5f7;
-  --btn-secondary-text: #456ea8;
+  --btn-secondary-blue-bg: #f7faff;
+  --btn-secondary-blue-bg-hover: #edf4ff;
+  --btn-secondary-blue-border: #d9e5f7;
+  --btn-secondary-blue-text: #456ea8;
 
-  --btn-primary-disabled-bg: #687590;
-  --btn-primary-disabled-bg-hover: #687590;
-  --btn-primary-disabled-border: #687590;
+  --btn-primary-danger-bg: #c96f67;
+  --btn-primary-danger-bg-hover: #b85b54;
+  --btn-primary-danger-border: #b85b54;
+  --btn-primary-danger-text: #fff;
+
+  --btn-secondary-danger-bg: #fffafa;
+  --btn-secondary-danger-bg-hover: #fff0ee;
+  --btn-secondary-danger-border: #f0dedd;
+  --btn-secondary-danger-text: #a34b43;
+
+  /* 비활성 상태는 색조를 없애되 주요·보조 동작의 명도 위계는 유지한다. */
+  --btn-primary-disabled-bg: #707070;
+  --btn-primary-disabled-border: #707070;
   --btn-primary-disabled-text: #fff;
 
-  --btn-secondary-disabled-bg: #edf0f5;
-  --btn-secondary-disabled-bg-hover: #edf0f5;
-  --btn-secondary-disabled-border: #d9dee8;
-  --btn-secondary-disabled-text: #626f84;
-
-  --btn-danger-bg: #fffafa;
-  --btn-danger-bg-hover: #fff0ee;
-  --btn-danger-border: #f0dedd;
-  --btn-danger-text: #a34b43;
+  --btn-secondary-disabled-bg: #ededed;
+  --btn-secondary-disabled-border: #dcdcdc;
+  --btn-secondary-disabled-text: #666666;
 }
 
-/* 실제 행동 버튼에만 적용한다. 링크 탐색·선택지·라디오 카드에는 전파하지 않는다. */
+/* 행동 버튼에만 적용한다. 링크·선택지·라디오 카드에는 전파하지 않는다. */
 .button {
-  --button-bg: var(--btn-secondary-bg);
-  --button-hover: var(--btn-secondary-bg-hover);
-  --button-border: var(--btn-secondary-border);
-  --button-text: var(--btn-secondary-text);
+  --button-bg: var(--btn-secondary-blue-bg);
+  --button-hover: var(--btn-secondary-blue-bg-hover);
+  --button-border: var(--btn-secondary-blue-border);
+  --button-text: var(--btn-secondary-blue-text);
   background: var(--button-bg);
   border: 1px solid var(--button-border);
   color: var(--button-text);
   box-shadow: var(--btn-shadow);
-  transition:
-    background-color 0.15s,
-    box-shadow 0.15s;
+  transition: background-color 0.15s, box-shadow 0.15s;
 }
-.button.primary {
-  --button-bg: var(--btn-primary-bg);
-  --button-hover: var(--btn-primary-bg-hover);
-  --button-border: var(--btn-primary-border);
-  --button-text: var(--btn-primary-text);
+
+.button.primary-blue {
+  --button-bg: var(--btn-primary-blue-bg);
+  --button-hover: var(--btn-primary-blue-bg-hover);
+  --button-border: var(--btn-primary-blue-border);
+  --button-text: var(--btn-primary-blue-text);
 }
-.button.danger {
-  --button-bg: var(--btn-danger-bg);
-  --button-hover: var(--btn-danger-bg-hover);
-  --button-border: var(--btn-danger-border);
-  --button-text: var(--btn-danger-text);
+
+.button.secondary-blue {
+  --button-bg: var(--btn-secondary-blue-bg);
+  --button-hover: var(--btn-secondary-blue-bg-hover);
+  --button-border: var(--btn-secondary-blue-border);
+  --button-text: var(--btn-secondary-blue-text);
 }
+
+.button.primary-danger {
+  --button-bg: var(--btn-primary-danger-bg);
+  --button-hover: var(--btn-primary-danger-bg-hover);
+  --button-border: var(--btn-primary-danger-border);
+  --button-text: var(--btn-primary-danger-text);
+}
+
+.button.secondary-danger {
+  --button-bg: var(--btn-secondary-danger-bg);
+  --button-hover: var(--btn-secondary-danger-bg-hover);
+  --button-border: var(--btn-secondary-danger-border);
+  --button-text: var(--btn-secondary-danger-text);
+}
+
 .button:disabled {
   --button-bg: var(--btn-secondary-disabled-bg);
-  --button-hover: var(--btn-secondary-disabled-bg-hover);
+  --button-hover: var(--btn-secondary-disabled-bg);
   --button-border: var(--btn-secondary-disabled-border);
   --button-text: var(--btn-secondary-disabled-text);
+  box-shadow: var(--btn-disabled-shadow);
 }
-.button.primary:disabled {
+
+.button.primary-blue:disabled,
+.button.primary-danger:disabled {
   --button-bg: var(--btn-primary-disabled-bg);
-  --button-hover: var(--btn-primary-disabled-bg-hover);
+  --button-hover: var(--btn-primary-disabled-bg);
   --button-border: var(--btn-primary-disabled-border);
   --button-text: var(--btn-primary-disabled-text);
 }
+
 .button:focus-visible {
-  outline: 2px solid var(--btn-primary-bg);
+  outline: 2px solid #8eafe0;
   outline-offset: 2px;
 }
+
 @media (hover: hover) {
   .button:not(:disabled):hover {
     background-color: var(--button-hover);
