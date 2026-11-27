@@ -14,10 +14,15 @@
   --btn-secondary-border: #d9e5f7;
   --btn-secondary-text: #456ea8;
 
-  --btn-disabled-bg: #cbd6e8;
-  --btn-disabled-bg-hover: #cbd6e8;
-  --btn-disabled-border: #cbd6e8;
-  --btn-disabled-text: #687590;
+  --btn-primary-disabled-bg: #687590;
+  --btn-primary-disabled-bg-hover: #687590;
+  --btn-primary-disabled-border: #687590;
+  --btn-primary-disabled-text: #fff;
+
+  --btn-secondary-disabled-bg: #edf0f5;
+  --btn-secondary-disabled-bg-hover: #edf0f5;
+  --btn-secondary-disabled-border: #d9dee8;
+  --btn-secondary-disabled-text: #626f84;
 
   --btn-danger-bg: #fffafa;
   --btn-danger-bg-hover: #fff0ee;
@@ -52,10 +57,16 @@
   --button-text: var(--btn-danger-text);
 }
 .button:disabled {
-  --button-bg: var(--btn-disabled-bg);
-  --button-hover: var(--btn-disabled-bg-hover);
-  --button-border: var(--btn-disabled-border);
-  --button-text: var(--btn-disabled-text);
+  --button-bg: var(--btn-secondary-disabled-bg);
+  --button-hover: var(--btn-secondary-disabled-bg-hover);
+  --button-border: var(--btn-secondary-disabled-border);
+  --button-text: var(--btn-secondary-disabled-text);
+}
+.button.primary:disabled {
+  --button-bg: var(--btn-primary-disabled-bg);
+  --button-hover: var(--btn-primary-disabled-bg-hover);
+  --button-border: var(--btn-primary-disabled-border);
+  --button-text: var(--btn-primary-disabled-text);
 }
 .button:focus-visible {
   outline: 2px solid var(--btn-primary-bg);

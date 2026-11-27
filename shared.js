@@ -1,6 +1,8 @@
 export const STORAGE_KEYS = {
   credentials: "apiCredentials",
   credentialsValidated: "credentialsValidated",
+  users: "watchedUsers",
+  userSchemaVersion: "userDataSchemaVersion",
   handles: "watchedHandles",
   handleMemos: "handleMemos",
   results: "activityResults",

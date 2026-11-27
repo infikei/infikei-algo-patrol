@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "hck-algo-patrol",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "solved.ac 핸들의 오늘 문제 풀이 수를 확인합니다.",
   "permissions": ["storage"],
   "host_permissions": ["https://solved.ac/*"],

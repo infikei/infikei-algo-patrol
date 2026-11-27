@@ -11,7 +11,7 @@
     <main class="app-shell">
       <header class="topbar">
         <div>
-          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.3.2</p>
+          <p id="versionLabel" class="eyebrow">인피케이 알고단속기 v0.3.3</p>
           <h1>오늘의 알고리즘 풀이 현황</h1>
         </div>
         <button id="settingsButton" class="button secondary icon-button" type="button" aria-label="수집용 인증 키 관리">
@@ -34,10 +34,6 @@
         <div class="section-heading">
           <div class="heading-title-group">
             <h2 id="collectorTitle">사용자 목록 (0명)</h2>
-            <div class="list-actions">
-              <button id="cancelEditButton" class="button secondary text-button cancel-edit-button compact-button" type="button" hidden>취소</button>
-              <button id="editButton" class="button secondary text-button compact-button" type="button" hidden>편집</button>
-            </div>
           </div>
           <div class="collection-actions">
             <button id="collectButton" class="button primary primary-button" type="button" disabled>
@@ -47,16 +43,16 @@
           </div>
         </div>
 
-        <form id="addHandleForm" class="add-form">
-          <label class="visually-hidden" for="handleInput">solved.ac 핸들</label>
-          <input id="handleInput" name="handle" type="text" maxlength="64" placeholder="solved.ac 핸들 입력" autocomplete="off" required>
-          <label class="visually-hidden" for="memoInput">별명/메모</label>
-          <input id="memoInput" name="memo" type="text" maxlength="40" placeholder="별명/메모(선택)" autocomplete="off" aria-label="별명/메모(선택)">
-          <button id="addButton" class="button secondary add-button" type="submit">추가</button>
+        <form id="addUserForm" class="add-form">
+          <label class="visually-hidden" for="userHandleInput">solved.ac 핸들</label>
+          <input id="userHandleInput" name="handle" type="text" maxlength="64" placeholder="solved.ac 핸들 입력" autocomplete="off" required>
+          <label class="visually-hidden" for="userMemoInput">별명/메모</label>
+          <input id="userMemoInput" name="memo" type="text" maxlength="40" placeholder="별명/메모(선택)" autocomplete="off" aria-label="별명/메모(선택)">
+          <button id="addUserButton" class="button secondary add-button" type="submit">추가</button>
         </form>
-        <p id="addMessage" class="add-message" role="alert" hidden></p>
+        <p id="addHandleFormMessage" class="add-message" role="alert" hidden></p>
 
-        <div id="handleList" class="handle-list" aria-live="polite"></div>
+        <div id="handleList" class="user-cards" aria-live="polite"></div>
 
         <div id="emptyState" class="empty-state" hidden>
           <span class="empty-mark" aria-hidden="true">＋</span>

@@ -52,9 +52,12 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .add-button { min-width: 48px; height: 34px; padding: 0 8px; border-radius: 10px; font-size: 10px; font-weight: 750; }
 .add-message { margin: -7px 2px 12px; color: #b44c40; font-size: 10px; line-height: 1.4; }
 
-.handle-list { display: grid; gap: 8px; }
-.handle-row { display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 10px 10px 10px 12px; border: 1px solid #e9edf4; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px #29344a14; }
-.handle-row.has-error { border-color: #f0d7d1; }
+.user-cards { display: grid; gap: 16px; }
+.user-card { min-width: 0; padding: 10px 10px 10px 12px; border: 1px solid #e9edf4; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px #29344a14; transition: box-shadow 0.15s; }
+.user-card.has-error { border-color: #f0d7d1; }
+.user-card.is-editing { border-color: #d9e5f7; }
+.user-card-main { display: flex; align-items: center; gap: 9px; min-height: 34px; }
+.user-card.is-editing .user-card-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .handle-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .handle-name { display: block; margin: 0; color: #34435f; font-size: 12px; font-weight: 720; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
 .handle-name:hover { color: var(--blue-dark); }
@@ -62,13 +65,20 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .handle-memo { margin: 2px 0 3px; color: #71809a; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
 .handle-result { margin: 0; color: #8995aa; font-size: 10px; }
 .handle-error { margin: 2px 0 0; color: #b44c40; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
-.memo-edit-input { height: 28px !important; margin: 3px 0; padding: 0 8px !important; border-radius: 8px !important; font-size: 10px !important; }
+.user-edit-input { display: block; width: 100%; min-width: 0; height: 32px; margin: 0 0 5px; padding: 0 8px; border: 1px solid #e0e6f0; border-radius: 8px; outline: none; background: #fafbfe; color: var(--ink); font-size: 10px; box-shadow: 0 1px 3px #29344a14; }
+.user-edit-input:focus { border-color: #91b0df; box-shadow: 0 0 0 3px rgb(93 134 199 / 12%); }
+.user-edit-input::placeholder { color: #9aa6bb; }
+.delete-confirmation { margin: 2px 0 5px; color: #8f514b; font-size: 10px; }
 .solved-count { flex: 0 0 auto; color: #344c73; font-size: 13px; font-weight: 760; white-space: nowrap; }
 .solved-count.not-collected { color: #8995aa; font-size: 10px; font-weight: 600; }
 .solved-count.error-count { color: #b44c40; font-size: 11px; }
 .row-collect-button { flex: 0 0 auto; min-width: 42px; height: 30px; padding: 0 7px; border-radius: 9px; font-size: 10px; font-weight: 750; }
 .row-collect-button:disabled { cursor: not-allowed; }
-.remove-button { display: grid; flex: 0 0 27px; width: 27px; height: 27px; padding: 0; place-items: center; border-radius: 8px; font-size: 15px; }
+.user-card-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
+.card-action-button { min-height: 27px; padding: 0 7px; border-radius: 8px; font-size: 9px; font-weight: 720; white-space: nowrap; }
+.user-card.is-editing .handle-info { grid-column: 1 / -1; }
+.user-card.is-editing .solved-count { grid-column: 1; align-self: center; }
+.user-card.is-editing .user-card-actions { grid-column: 2; justify-content: flex-end; }
 
 .empty-state { display: grid; justify-items: center; padding: 25px 10px 29px; color: var(--muted); text-align: center; }
 .empty-mark { display: grid; width: 40px; height: 40px; margin-bottom: 10px; place-items: center; border-radius: 14px; background: #f0edfa; color: #8474b8; font-size: 22px; }
@@ -83,3 +93,7 @@ h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
 .app-footer a:hover { color: var(--blue-dark); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 [hidden] { display: none !important; }
+
+@media (hover: hover) {
+  .user-card:hover { box-shadow: 0 2px 7px #29344a20; }
+}

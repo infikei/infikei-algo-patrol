@@ -1,16 +1,16 @@
 import { STORAGE_KEYS, getSolvedAcDate, handleKey, normalizeHandle } from "./shared.js";
 
+const USER_SCHEMA_VERSION = 1;
+
 const elements = {
-  addForm: document.querySelector("#addHandleForm"),
-  handleInput: document.querySelector("#handleInput"),
-  memoInput: document.querySelector("#memoInput"),
-  addButton: document.querySelector("#addButton"),
-  addMessage: document.querySelector("#addMessage"),
+  addUserForm: document.querySelector("#addUserForm"),
+  userHandleInput: document.querySelector("#userHandleInput"),
+  userMemoInput: document.querySelector("#userMemoInput"),
+  addUserButton: document.querySelector("#addUserButton"),
+  addHandleFormMessage: document.querySelector("#addHandleFormMessage"),
   handleList: document.querySelector("#handleList"),
   emptyState: document.querySelector("#emptyState"),
   collectorTitle: document.querySelector("#collectorTitle"),
-  editButton: document.querySelector("#editButton"),
-  cancelEditButton: document.querySelector("#cancelEditButton"),
   collectButton: document.querySelector("#collectButton"),
   collectLabel: document.querySelector("#collectLabel"),
   collectionMessage: document.querySelector("#collectionMessage"),
@@ -20,18 +20,14 @@ const elements = {
   versionLabel: document.querySelector("#versionLabel")
 };
 
-let handles = [];
-let draftHandles = null;
-let memos = {};
-let draftMemos = null;
+let users = [];
 let results = {};
 let hasCredentials = false;
 let activeCollection = null;
 let collectionProgress = null;
-
-function visibleHandles() {
-  return draftHandles ?? handles;
-}
+let editingUser = null;
+let editingError = "";
+let pendingDeleteUserId = null;
 
 function setCollectionError(message) {
   elements.collectionMessage.textContent = message;
@@ -39,8 +35,8 @@ function setCollectionError(message) {
 }
 
 function setAddError(message) {
-  elements.addMessage.textContent = message;
-  elements.addMessage.hidden = !message;
+  elements.addHandleFormMessage.textContent = message;
+  elements.addHandleFormMessage.hidden = !message;
 }
 
 function openSettings() {
@@ -59,208 +55,369 @@ function localDayNumber(date) {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
 }
 
-function formatLastCollected(timestamp) {
+function formatLastCollected(timestamp, handleChanged) {
   if (!timestamp) return "수집이 필요해요.";
   const collectedAt = new Date(timestamp);
   if (Number.isNaN(collectedAt.getTime())) return "수집이 필요해요.";
 
   const daysAgo = localDayNumber(new Date()) - localDayNumber(collectedAt);
-  if (daysAgo <= 0) return `마지막 수집: ${formatTime(collectedAt)}`;
-  if (daysAgo === 1) return `마지막 수집: 어제 ${formatTime(collectedAt)}`;
-  return `마지막 수집: ${daysAgo}일 전`;
+  let label;
+  if (daysAgo <= 0) label = `마지막 수집: ${formatTime(collectedAt)}`;
+  else if (daysAgo === 1) label = `마지막 수집: 어제 ${formatTime(collectedAt)}`;
+  else label = `마지막 수집: ${daysAgo}일 전`;
+
+  return handleChanged ? `${label} / 핸들 변경됨` : label;
 }
 
-function makeRow(handle) {
-  const row = document.createElement("article");
-  row.className = "handle-row";
+function createButton(label, className, onClick, ariaLabel = label) {
+  const button = document.createElement("button");
+  button.className = `button ${className}`.trim();
+  button.type = "button";
+  button.textContent = label;
+  button.setAttribute("aria-label", ariaLabel);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function makeUserCard(user) {
+  const isEditing = editingUser?.id === user.id;
+  const card = document.createElement("article");
+  card.className = `user-card${isEditing ? " is-editing" : ""}`;
+
+  const content = document.createElement("div");
+  content.className = "user-card-main";
 
   const info = document.createElement("div");
   info.className = "handle-info";
 
-  const name = document.createElement("a");
-  name.className = "handle-name";
-  name.textContent = handle;
-  name.href = `https://solved.ac/u/${encodeURIComponent(handle)}`;
-  name.target = "_blank";
-  name.rel = "noopener noreferrer";
-  name.setAttribute("aria-label", `${handle} solved.ac 프로필 열기`);
+  if (isEditing) {
+    const handleInput = document.createElement("input");
+    handleInput.className = "user-edit-input user-edit-handle";
+    handleInput.type = "text";
+    handleInput.maxLength = 64;
+    handleInput.value = editingUser.handle;
+    handleInput.placeholder = "solved.ac 핸들";
+    handleInput.setAttribute("aria-label", "solved.ac 핸들 수정");
+    handleInput.addEventListener("input", () => {
+      editingUser.handle = handleInput.value;
+      editingError = "";
+      card.querySelector(".edit-error")?.remove();
+    });
 
-  const memo = (draftMemos ?? memos)[handleKey(handle)] || "";
-
-  const result = results[handleKey(handle)];
-  const todayResult = result?.date === getSolvedAcDate() ? result : null;
-  const detail = document.createElement("p");
-  detail.className = "handle-result";
-  detail.textContent = formatLastCollected(result?.lastCollectedAt);
-  info.append(name);
-
-  if (draftHandles) {
     const memoInput = document.createElement("input");
-    memoInput.className = "memo-edit-input";
+    memoInput.className = "user-edit-input user-edit-memo";
     memoInput.type = "text";
     memoInput.maxLength = 40;
+    memoInput.value = editingUser.memo;
     memoInput.placeholder = "별명/메모(선택)";
-    memoInput.setAttribute("aria-label", `${handle} 별명/메모`);
-    memoInput.value = memo;
+    memoInput.setAttribute("aria-label", "별명/메모 수정(선택)");
     memoInput.addEventListener("input", () => {
-      const memo = memoInput.value.trim();
-      if (memo) draftMemos[handleKey(handle)] = memo;
-      else delete draftMemos[handleKey(handle)];
+      editingUser.memo = memoInput.value;
+      editingError = "";
+      card.querySelector(".edit-error")?.remove();
     });
-    info.append(memoInput);
-  } else if (memo) {
-    const memoText = document.createElement("p");
-    memoText.className = "handle-memo";
-    memoText.textContent = memo;
-    info.append(memoText);
+
+    info.append(handleInput, memoInput);
+    if (editingError) {
+      const error = document.createElement("p");
+      error.className = "handle-error edit-error";
+      error.textContent = editingError;
+      info.append(error);
+    }
+    if (pendingDeleteUserId === user.id) {
+      const confirmation = document.createElement("p");
+      confirmation.className = "delete-confirmation";
+      confirmation.textContent = "이 사용자를 삭제할까요?";
+      info.append(confirmation);
+    }
+  } else {
+    const name = document.createElement("a");
+    name.className = "handle-name";
+    name.textContent = user.handle;
+    name.href = `https://solved.ac/u/${encodeURIComponent(user.handle)}`;
+    name.target = "_blank";
+    name.rel = "noopener noreferrer";
+    name.setAttribute("aria-label", `${user.handle} solved.ac 프로필 열기`);
+    info.append(name);
+
+    if (user.memo) {
+      const memoText = document.createElement("p");
+      memoText.className = "handle-memo";
+      memoText.textContent = user.memo;
+      info.append(memoText);
+    }
   }
 
+  const result = results[user.id];
+  const today = getSolvedAcDate();
+  const todayResult = result?.date === today && Number.isFinite(result.solvedCount)
+    ? result
+    : null;
+  const currentError = result?.error && result.errorDate === today ? result.error : null;
+  if (currentError) card.classList.add("has-error");
+  const handleChanged = Boolean(
+    result?.lastCollectedAt
+      && result.queriedHandle
+      && handleKey(result.queriedHandle) !== handleKey(user.handle)
+  );
+
+  const detail = document.createElement("p");
+  detail.className = "handle-result";
+  detail.textContent = formatLastCollected(result?.lastCollectedAt, handleChanged);
   info.append(detail);
-  if (todayResult?.error) {
+
+  if (currentError) {
     const error = document.createElement("p");
     error.className = "handle-error";
-    error.textContent = todayResult.error;
+    error.textContent = currentError;
     info.append(error);
   }
 
   const count = document.createElement("span");
   count.className = "solved-count";
-  if (!todayResult) {
-    count.classList.add("not-collected");
-    count.textContent = "수집 전";
-  } else if (todayResult.error) {
+  if (todayResult) {
+    count.textContent = `${todayResult.solvedCount}문제`;
+  } else if (currentError) {
     count.classList.add("error-count");
     count.textContent = "오류";
-    row.classList.add("has-error");
   } else {
-    count.textContent = `${todayResult.solvedCount}문제`;
+    count.classList.add("not-collected");
+    count.textContent = "수집 전";
   }
 
-  if (draftHandles) {
-    const remove = document.createElement("button");
-    remove.className = "button danger remove-button";
-    remove.type = "button";
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", `${handle} 삭제`);
-    remove.addEventListener("click", () => {
-      draftHandles = draftHandles.filter((savedHandle) => savedHandle !== handle);
-      delete draftMemos[handleKey(handle)];
-      render();
-    });
-    row.append(info, count, remove);
+  const actions = document.createElement("div");
+  actions.className = "user-card-actions";
+
+  if (isEditing) {
+    if (pendingDeleteUserId === user.id) {
+      const confirmDeleteButton = createButton("삭제", "danger card-action-button", () => deleteUser(user.id));
+      const keepButton = createButton("유지", "secondary card-action-button", cancelDeleteRequest);
+      actions.append(confirmDeleteButton, keepButton);
+    } else {
+      const saveButton = createButton("저장", "primary card-action-button", () => saveUserEdit(user.id));
+      const cancelButton = createButton("취소", "secondary card-action-button", cancelUserEdit);
+      const deleteButton = createButton("삭제", "danger card-action-button", () => requestDeleteUser(user.id));
+      actions.append(saveButton, cancelButton, deleteButton);
+    }
   } else {
-    const collectButton = document.createElement("button");
-    collectButton.className = "button secondary row-collect-button";
-    collectButton.type = "button";
-    const isCollecting = activeCollection?.type === "one" && handleKey(activeCollection.handle) === handleKey(handle);
-    collectButton.textContent = isCollecting ? "수집 중..." : "수집";
-    collectButton.disabled = !hasCredentials || activeCollection !== null;
-    collectButton.setAttribute("aria-label", `${handle} ${collectButton.textContent}`);
-    collectButton.addEventListener("click", () => collectOne(handle));
-    row.append(info, count, collectButton);
+    const collectButton = createButton(
+      activeCollection?.type === "one" && handleKey(activeCollection.handle) === handleKey(user.handle)
+        ? "수집 중..."
+        : "수집",
+      "secondary row-collect-button",
+      () => collectOne(user.handle),
+      `${user.handle} 개별 수집`
+    );
+    collectButton.disabled = !hasCredentials || activeCollection !== null || editingUser !== null;
+
+    const editButton = createButton("편집", "secondary card-action-button", () => startUserEdit(user));
+    editButton.disabled = activeCollection !== null || editingUser !== null;
+    actions.append(collectButton, editButton);
   }
 
-  return row;
+  content.append(info, count, actions);
+  card.append(content);
+  return card;
 }
 
 function render() {
-  const shownHandles = visibleHandles();
-  elements.collectorTitle.textContent = `사용자 목록 (${shownHandles.length}명)`;
-  elements.handleList.replaceChildren(...shownHandles.map(makeRow));
-  elements.emptyState.hidden = shownHandles.length > 0;
+  elements.collectorTitle.textContent = `사용자 목록 (${users.length}명)`;
+  elements.handleList.replaceChildren(...users.map(makeUserCard));
+  elements.emptyState.hidden = users.length > 0;
   elements.credentialNotice.hidden = hasCredentials;
-  elements.editButton.hidden = handles.length === 0 && !draftHandles;
-  elements.cancelEditButton.hidden = !draftHandles;
-  elements.editButton.textContent = draftHandles ? "저장" : "편집";
-  elements.editButton.disabled = activeCollection !== null;
 
-  elements.addForm.querySelectorAll("input, button").forEach((control) => {
-    control.disabled = draftHandles !== null || activeCollection !== null;
+  elements.addUserForm.querySelectorAll("input, button").forEach((control) => {
+    control.disabled = editingUser !== null || activeCollection !== null;
   });
 
-  elements.collectButton.disabled = !hasCredentials || handles.length === 0 || activeCollection !== null || draftHandles !== null;
+  elements.collectButton.disabled = !hasCredentials
+    || users.length === 0
+    || activeCollection !== null
+    || editingUser !== null;
   elements.collectLabel.textContent = "전체 수집";
   if (activeCollection?.type === "all" && collectionProgress) {
     elements.collectLabel.textContent = `수집 중.. (${collectionProgress.completed}/${collectionProgress.total})`;
   }
 }
 
+function createUserId() {
+  return crypto.randomUUID();
+}
+
+function normalizeStoredResult(result, fallbackHandle) {
+  if (!result || typeof result !== "object") return null;
+  const queriedHandle = result.queriedHandle || result.handle || fallbackHandle;
+  return {
+    ...result,
+    queriedHandle,
+    lastCollectedAt: result.lastCollectedAt || result.collectedAt || null,
+    errorDate: result.error ? result.errorDate || result.date || null : null
+  };
+}
+
 async function loadState() {
   const stored = await chrome.storage.local.get([
     STORAGE_KEYS.credentials,
     STORAGE_KEYS.credentialsValidated,
+    STORAGE_KEYS.users,
+    STORAGE_KEYS.userSchemaVersion,
     STORAGE_KEYS.handles,
     STORAGE_KEYS.results,
-    STORAGE_KEYS.handleMemos,
+    STORAGE_KEYS.handleMemos
   ]);
+
   hasCredentials = Boolean(
     stored[STORAGE_KEYS.credentialsValidated]
     && stored[STORAGE_KEYS.credentials]?.clientId
     && stored[STORAGE_KEYS.credentials]?.clientSecret
   );
-  handles = stored[STORAGE_KEYS.handles] || [];
-  results = stored[STORAGE_KEYS.results] || {};
-  memos = stored[STORAGE_KEYS.handleMemos] || {};
+
+  const storedUsers = stored[STORAGE_KEYS.users];
+  const isCurrentSchema = Array.isArray(storedUsers)
+    && stored[STORAGE_KEYS.userSchemaVersion] === USER_SCHEMA_VERSION
+    && storedUsers.every((user) => typeof user?.id === "string" && user.id && typeof user.handle === "string")
+    && new Set(storedUsers.map((user) => user.id)).size === storedUsers.length;
+  const legacyHandles = Array.isArray(stored[STORAGE_KEYS.handles])
+    ? stored[STORAGE_KEYS.handles]
+    : [];
+  const sourceUsers = Array.isArray(storedUsers)
+    ? storedUsers
+    : legacyHandles.map((handle) => ({ handle }));
+  const storedResults = stored[STORAGE_KEYS.results] || {};
+  const storedMemos = stored[STORAGE_KEYS.handleMemos] || {};
+  const seenIds = new Set();
+  const seenHandles = new Set();
+  const nextResults = {};
+
+  users = sourceUsers.flatMap((source) => {
+    const rawHandle = typeof source === "string"
+      ? source
+      : typeof source?.handle === "string" ? source.handle : "";
+    const handle = normalizeHandle(rawHandle);
+    const key = handleKey(handle);
+    if (!handle || seenHandles.has(key)) return [];
+    seenHandles.add(key);
+
+    let id = typeof source === "object" && typeof source.id === "string" ? source.id : "";
+    if (!id || seenIds.has(id)) id = createUserId();
+    seenIds.add(id);
+
+    const rawMemo = typeof source === "object" && typeof source.memo === "string"
+      ? source.memo
+      : storedMemos[key];
+    const user = {
+      id,
+      handle,
+      memo: typeof rawMemo === "string" ? rawMemo.trim() : ""
+    };
+    const rawResult = storedResults[id] || storedResults[key];
+    const normalizedResult = normalizeStoredResult(rawResult, handle);
+    if (normalizedResult) nextResults[id] = normalizedResult;
+    return [user];
+  });
+  results = nextResults;
+
+  if (!isCurrentSchema) {
+    // 새 사용자 ID를 먼저 저장하고 결과를 옮긴 뒤 버전을 기록한다.
+    // 중간 저장에 실패해도 남아 있는 레거시 키로 다음 실행에서 이어서 변환할 수 있다.
+    await chrome.storage.local.set({ [STORAGE_KEYS.users]: users });
+    await chrome.storage.local.set({ [STORAGE_KEYS.results]: results });
+    await chrome.storage.local.set({ [STORAGE_KEYS.userSchemaVersion]: USER_SCHEMA_VERSION });
+  }
+
   elements.versionLabel.textContent = `인피케이 알고단속기 v${chrome.runtime.getManifest().version}`;
   render();
 }
 
-async function addHandle(event) {
+async function persistUsersAndResults() {
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.users]: users,
+    [STORAGE_KEYS.results]: results,
+    [STORAGE_KEYS.userSchemaVersion]: USER_SCHEMA_VERSION
+  });
+}
+
+async function addUser(event) {
   event.preventDefault();
-  if (draftHandles || activeCollection) return;
+  if (editingUser || activeCollection) return;
   setAddError("");
-  const handle = normalizeHandle(elements.handleInput.value);
-  const memo = elements.memoInput.value.trim();
+
+  const handle = normalizeHandle(elements.userHandleInput.value);
+  const memo = elements.userMemoInput.value.trim();
   if (!handle) return;
 
-  if (handles.some((savedHandle) => handleKey(savedHandle) === handleKey(handle))) {
+  if (users.some((user) => handleKey(user.handle) === handleKey(handle))) {
     setAddError("이미 등록된 핸들이에요.");
     return;
   }
 
-  handles = [...handles, handle];
-  if (memo) memos[handleKey(handle)] = memo;
-  await chrome.storage.local.set({
-    [STORAGE_KEYS.handles]: handles,
-    [STORAGE_KEYS.handleMemos]: memos
-  });
-  elements.handleInput.value = "";
-  elements.memoInput.value = "";
+  users = [...users, { id: createUserId(), handle, memo }];
+  await persistUsersAndResults();
+  elements.userHandleInput.value = "";
+  elements.userMemoInput.value = "";
   render();
 }
 
-async function toggleEdit() {
-  if (activeCollection) return;
+function startUserEdit(user) {
+  if (activeCollection || editingUser) return;
+  editingUser = { id: user.id, handle: user.handle, memo: user.memo };
+  editingError = "";
+  pendingDeleteUserId = null;
+  render();
+}
 
-  if (draftHandles) {
-    // 편집 중 목록은 임시 상태이므로 저장을 눌렀을 때만 저장소와 결과를 갱신한다.
-    const keptKeys = new Set(draftHandles.map(handleKey));
-    for (const handle of handles) {
-      const key = handleKey(handle);
-      if (!keptKeys.has(key)) {
-        delete results[key];
-        delete draftMemos[key];
-      }
-    }
-    handles = [...draftHandles];
-    memos = { ...draftMemos };
-    draftHandles = null;
-    draftMemos = null;
-    await chrome.storage.local.set({
-      [STORAGE_KEYS.handles]: handles,
-      [STORAGE_KEYS.results]: results,
-      [STORAGE_KEYS.handleMemos]: memos
-    });
-  } else {
-    draftHandles = [...handles];
-    draftMemos = { ...memos };
+async function saveUserEdit(userId) {
+  if (!editingUser || editingUser.id !== userId) return;
+  const handle = normalizeHandle(editingUser.handle);
+  const memo = editingUser.memo.trim();
+
+  if (!handle) {
+    editingError = "solved.ac 핸들을 입력해 주세요.";
+    render();
+    return;
   }
+  if (users.some((user) => user.id !== userId && handleKey(user.handle) === handleKey(handle))) {
+    editingError = "이미 등록된 핸들이에요.";
+    render();
+    return;
+  }
+
+  editingError = "";
+  users = users.map((user) => user.id === userId ? { ...user, handle, memo } : user);
+  editingUser = null;
+  await persistUsersAndResults();
   render();
 }
 
-function cancelEdit() {
-  draftHandles = null;
-  draftMemos = null;
+function cancelUserEdit() {
+  if (!editingUser) return;
+  editingUser = null;
+  editingError = "";
+  pendingDeleteUserId = null;
+  render();
+}
+
+function requestDeleteUser(userId) {
+  if (!editingUser || editingUser.id !== userId) return;
+  pendingDeleteUserId = userId;
+  editingError = "";
+  render();
+}
+
+function cancelDeleteRequest() {
+  pendingDeleteUserId = null;
+  render();
+}
+
+async function deleteUser(userId) {
+  if (!editingUser || editingUser.id !== userId) return;
+
+  users = users.filter((user) => user.id !== userId);
+  delete results[userId];
+  editingUser = null;
+  editingError = "";
+  pendingDeleteUserId = null;
+  await persistUsersAndResults();
   render();
 }
 
@@ -274,20 +431,37 @@ function listenForProgress() {
 
 async function saveResults(newResults) {
   for (const result of newResults) {
-    const key = handleKey(result.handle);
-    const previous = results[key];
-    // 실패한 조회는 기존 성공 시각을 보존해 마지막 정상 수집 시각으로 보여준다.
-    results[key] = {
+    const user = users.find((savedUser) => handleKey(savedUser.handle) === handleKey(result.handle));
+    if (!user) continue;
+
+    const previous = results[user.id];
+    if (result.error) {
+      results[user.id] = previous
+        ? { ...previous, error: result.error, errorDate: result.date }
+        : {
+            ...result,
+            queriedHandle: result.handle,
+            solvedCount: null,
+            lastCollectedAt: null,
+            errorDate: result.date
+          };
+      continue;
+    }
+
+    results[user.id] = {
       ...result,
-      lastCollectedAt: result.error ? previous?.lastCollectedAt ?? null : result.collectedAt
+      queriedHandle: result.handle,
+      lastCollectedAt: result.collectedAt,
+      error: null,
+      errorDate: null
     };
-    delete results[key].collectedAt;
+    delete results[user.id].collectedAt;
   }
   await chrome.storage.local.set({ [STORAGE_KEYS.results]: results });
 }
 
 async function collectOne(handle) {
-  if (!hasCredentials || activeCollection || draftHandles) return;
+  if (!hasCredentials || activeCollection || editingUser) return;
   setCollectionError("");
   activeCollection = { type: "one", handle };
   collectionProgress = null;
@@ -313,16 +487,16 @@ async function collectOne(handle) {
 }
 
 async function collectAll() {
-  if (!hasCredentials || !handles.length || activeCollection || draftHandles) return;
+  if (!hasCredentials || !users.length || activeCollection || editingUser) return;
   setCollectionError("");
   activeCollection = { type: "all" };
-  collectionProgress = { completed: 0, total: handles.length };
+  collectionProgress = { completed: 0, total: users.length };
   render();
 
   try {
     const response = await chrome.runtime.sendMessage({
       type: "COLLECT_ALL",
-      handles,
+      handles: users.map((user) => user.handle),
       date: getSolvedAcDate()
     });
 
@@ -341,10 +515,9 @@ async function collectAll() {
   }
 }
 
-elements.addForm.addEventListener("submit", addHandle);
-elements.handleInput.addEventListener("input", () => setAddError(""));
-elements.editButton.addEventListener("click", toggleEdit);
-elements.cancelEditButton.addEventListener("click", cancelEdit);
+elements.addUserForm.addEventListener("submit", addUser);
+elements.userHandleInput.addEventListener("input", () => setAddError(""));
+elements.userMemoInput.addEventListener("input", () => setAddError(""));
 elements.collectButton.addEventListener("click", collectAll);
 elements.settingsButton.addEventListener("click", openSettings);
 elements.openSettingsButton.addEventListener("click", openSettings);
